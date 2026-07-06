@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>AM4 Route Planner</title>
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="AM4 Planner">
+<meta name="theme-color" content="#0A0D12">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%230A0D12'/%3E%3Ctext x='50' y='68' font-size='60' text-anchor='middle' fill='%23FFB020'%3E%E2%9C%88%EF%B8%8F%3C/text%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#0A0D12;
+    --panel:#12161D;
+    --panel2:#171C24;
+    --line:#232A35;
+    --line-soft:#1A2029;
+    --amber:#FFB020;
+    --amber-dim:#8A6318;
+    --cyan:#4FD1C5;
+    --red:#FF5A5A;
+    --text:#E7EAEE;
+    --muted:#7C8698;
+    --mono: ui-monospace, "SF Mono", "Roboto Mono", "IBM Plex Mono", Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:var(--sans);}
+  body{
+    min-height:100vh;
+    padding-bottom:40px;
+    background:
+      radial-gradient(1200px 600px at 50% -10%, #131a24 0%, var(--bg) 60%);
+  }
+  ::selection{background:var(--amber); color:#0A0D12;}
+
+  .topbar{
+    position:sticky; top:0; z-index:20;
+    background:linear-gradient(180deg, rgba(10,13,18,.97), rgba(10,13,18,.9));
+    backdrop-filter:blur(6px);
+    border-bottom:1px solid var(--line);
+    padding:14px 16px 12px;
+  }
+  .topbar .eyebrow{
+    font-family:var(--mono); font-size:10.5px; letter-spacing:.18em; color:var(--amber);
+    text-transform:uppercase; display:flex; align-items:center; gap:8px;
+  }
+  .topbar .eyebrow .dot{width:6px;height:6px;border-radius:50%;background:var(--cyan); box-shadow:0 0 8px var(--cyan);}
+  .topbar h1{
+    margin:4px 0 0; font-size:20px; font-weight:800; letter-spacing:-.01em;
+  }
+  .topbar h1 span{color:var(--muted); font-weight:500;}
+
+  .wrap{max-width:640px; margin:0 auto; padding:16px;}
+
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:10px;
+    margin-bottom:14px;
+    overflow:hidden;
+  }
+  .panel-head{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:10px 14px; border-bottom:1px solid var(--line-soft);
+    background:var(--panel2);
+  }
+  .panel-head .tag{
+    font-family:var(--mono); font-size:10px; letter-spacing:.14em; color:var(--muted); text-transform:uppercase;
+  }
+  .panel-head .num{
+    font-family:var(--mono); font-size:11px; color:var(--amber); border:1px solid var(--amber-dim);
+    border-radius:4px; padding:1px 6px;
+  }
+  .panel-body{padding:14px;}
+
+  label.field{display:block; margin-bottom:14px;}
+  label.field:last-child{margin-bottom:0;}
+  .field-label{
+    display:flex; justify-content:space-between; align-items:baseline;
+    font-size:12.5px; color:var(--muted); margin-bottom:6px; letter-spacing:.02em;
+  }
+  .field-label b{color:var(--text); font-weight:600;}
+  input[type=number], input[type=range]{width:100%;}
+  input[type=number]{
+    background:#0D1117; border:1px solid var(--line); color:var(--amber);
+    font-family:var(--mono); font-size:20px; font-weight:600; border-radius:8px;
+    padding:10px 12px; letter-spacing:.02em;
+  }
+  input[type=number]:focus{outline:none; border-color:var(--amber);}
+  input[type=number]::-webkit-inner-spin-button{opacity:1;}
+
+  .grid3{display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;}
+  .class-chip{
+    text-align:center; font-family:var(--mono); font-size:11px; color:var(--muted);
+    letter-spacing:.12em; margin-bottom:6px;
+  }
+  .class-chip.y{color:#7FD8A0;}
+  .class-chip.j{color:#78B7FF;}
+  .class-chip.f{color:#E6A6FF;}
+
+  .toggle-row{display:flex; gap:8px;}
+  .toggle-btn{
+    flex:1; text-align:center; padding:12px 8px; border-radius:8px;
+    border:1px solid var(--line); background:#0D1117; color:var(--muted);
+    font-family:var(--mono); font-size:12.5px; letter-spacing:.06em; cursor:pointer;
+    transition:all .15s ease; text-transform:uppercase;
+  }
+  .toggle-btn.active{border-color:var(--amber); color:var(--amber); background:#1A140680;}
+  .toggle-btn small{display:block; font-family:var(--sans); font-size:10.5px; color:var(--muted); text-transform:none; margin-top:3px; letter-spacing:0;}
+
+  .rep-row{display:flex; align-items:center; gap:12px;}
+  input[type=range]{
+    -webkit-appearance:none; height:4px; background:var(--line); border-radius:2px; flex:1;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none; width:18px; height:18px; border-radius:50%;
+    background:var(--amber); border:2px solid #0A0D12; cursor:pointer;
+    box-shadow:0 0 0 3px rgba(255,176,32,.15);
+  }
+  .rep-val{
+    font-family:var(--mono); font-size:18px; color:var(--amber); font-weight:700; min-width:52px; text-align:right;
+  }
+
+  .btn-primary{
+    width:100%; padding:15px; margin-top:4px; border-radius:9px; border:none;
+    background:linear-gradient(180deg,#FFC04A,#FFA80E); color:#1A1200;
+    font-weight:800; font-size:14.5px; letter-spacing:.03em; cursor:pointer;
+    font-family:var(--sans); text-transform:uppercase;
+    box-shadow:0 4px 14px rgba(255,176,32,.18);
+  }
+  .btn-primary:active{transform:translateY(1px);}
+
+  /* results */
+  #results{display:none;}
+  .result-hero{
+    padding:18px 14px; background:linear-gradient(180deg, #171C24, #12161D);
+  }
+  .result-hero .lead{font-family:var(--mono); font-size:10.5px; letter-spacing:.16em; color:var(--muted); text-transform:uppercase;}
+  .result-hero h2{margin:6px 0 2px; font-size:24px; font-weight:800;}
+  .result-hero .mfr{font-size:13px; color:var(--muted); margin-bottom:14px;}
+
+  .spec-strip{display:grid; grid-template-columns:repeat(4,1fr); gap:0; border-top:1px solid var(--line-soft);}
+  .spec{padding:10px 6px; text-align:center; border-right:1px solid var(--line-soft);}
+  .spec:last-child{border-right:none;}
+  .spec .k{font-family:var(--mono); font-size:9px; color:var(--muted); text-transform:uppercase; letter-spacing:.1em;}
+  .spec .v{font-family:var(--mono); font-size:15px; color:var(--cyan); font-weight:700; margin-top:3px;}
+
+  .seat-plan{padding:14px;}
+  .seat-plan .title{font-family:var(--mono); font-size:10.5px; letter-spacing:.14em; color:var(--muted); text-transform:uppercase; margin-bottom:12px;}
+
+  .gauge-row{margin-bottom:14px;}
+  .gauge-row:last-child{margin-bottom:0;}
+  .gauge-label{display:flex; justify-content:space-between; font-size:13px; margin-bottom:6px;}
+  .gauge-label .cls{font-weight:700; letter-spacing:.03em;}
+  .gauge-label .cls.y{color:#7FD8A0;}
+  .gauge-label .cls.j{color:#78B7FF;}
+  .gauge-label .cls.f{color:#E6A6FF;}
+  .gauge-label .nums{font-family:var(--mono); color:var(--muted); font-size:12px;}
+  .gauge-label .nums b{color:var(--text);}
+  .gauge-track{height:14px; background:#0D1117; border:1px solid var(--line); border-radius:7px; overflow:hidden; position:relative;}
+  .gauge-fill{height:100%; border-radius:6px 0 0 6px;}
+  .gauge-fill.y{background:linear-gradient(90deg,#3E9C63,#7FD8A0);}
+  .gauge-fill.j{background:linear-gradient(90deg,#2E6FCB,#78B7FF);}
+  .gauge-fill.f{background:linear-gradient(90deg,#9A4FCF,#E6A6FF);}
+
+  .note{
+    font-size:12.5px; color:var(--muted); line-height:1.5; padding:12px 14px;
+    border-top:1px solid var(--line-soft); background:#0F131A;
+  }
+  .note b{color:var(--text);}
+  .note.warn{color:#FFD9A0; border-top-color:#3A2A10;}
+  .note.warn b{color:var(--amber);}
+
+  .fleet-note{
+    display:flex; gap:10px; align-items:center; padding:12px 14px;
+    border-top:1px solid var(--line-soft); background:#0F131A;
+  }
+  .fleet-note .big{font-family:var(--mono); font-size:26px; font-weight:800; color:var(--amber);}
+  .fleet-note .txt{font-size:12.5px; color:var(--muted); line-height:1.4;}
+  .fleet-note .txt b{color:var(--text);}
+
+  .runners{padding:12px 14px;}
+  .runners .title{font-family:var(--mono); font-size:10.5px; letter-spacing:.14em; color:var(--muted); text-transform:uppercase; margin-bottom:10px;}
+  .runner{
+    display:flex; justify-content:space-between; align-items:center;
+    padding:9px 0; border-bottom:1px solid var(--line-soft); font-size:13px;
+  }
+  .runner:last-child{border-bottom:none;}
+  .runner .rname{font-weight:600;}
+  .runner .rmeta{font-family:var(--mono); font-size:11px; color:var(--muted);}
+
+  .install{
+    margin-top:6px; padding:14px; border:1px dashed var(--line); border-radius:10px;
+    font-size:12.5px; color:var(--muted); line-height:1.6;
+  }
+  .install b{color:var(--amber);}
+  .install summary{cursor:pointer; color:var(--text); font-weight:700; font-size:13px; list-style:none;}
+  .install summary::-webkit-details-marker{display:none;}
+  .install summary:before{content:"▸ "; color:var(--amber);}
+  .install[open] summary:before{content:"▾ "; }
+
+  .foot{text-align:center; color:var(--muted); font-family:var(--mono); font-size:10.5px; letter-spacing:.1em; padding:20px 0 4px;}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="eyebrow"><span class="dot"></span> FLIGHT COMPUTER · ROUTE CONFIGURATOR</div>
+  <h1>AM4 Route Planner <span>/ Steam</span></h1>
+</div>
+
+<div class="wrap">
+
+  <!-- INPUT PANEL -->
+  <div class="panel">
+    <div class="panel-head"><span class="tag">Route Data</span><span class="num">01</span></div>
+    <div class="panel-body">
+      <label class="field">
+        <div class="field-label">Direct distance <b id="distEcho">— km</b></div>
+        <input type="number" id="distance" placeholder="e.g. 6200" min="1" step="1" inputmode="numeric">
+      </label>
+
+      <div class="field-label" style="margin-bottom:8px;">Daily route demand</div>
+      <div class="grid3">
+        <div>
+          <div class="class-chip y">ECONOMY · Y</div>
+          <input type="number" id="demY" placeholder="0" min="0" step="1" inputmode="numeric">
+        </div>
+        <div>
+          <div class="class-chip j">BUSINESS · J</div>
+          <input type="number" id="demJ" placeholder="0" min="0" step="1" inputmode="numeric">
+        </div>
+        <div>
+          <div class="class-chip f">FIRST · F</div>
+          <input type="number" id="demF" placeholder="0" min="0" step="1" inputmode="numeric">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODE PANEL -->
+  <div class="panel">
+    <div class="panel-head"><span class="tag">Game Settings</span><span class="num">02</span></div>
+    <div class="panel-body">
+      <label class="field">
+        <div class="field-label">Game mode</div>
+        <div class="toggle-row">
+          <div class="toggle-btn active" data-mode="easy" id="btnEasy">Easy<small>No runway limit, +speed</small></div>
+          <div class="toggle-btn" data-mode="realism" id="btnRealism">Realism<small>Runway & fuel matter</small></div>
+        </div>
+      </label>
+
+      <label class="field">
+        <div class="field-label">Airline reputation <span></span></div>
+        <div class="rep-row">
+          <input type="range" id="reputation" min="10" max="100" value="90" step="1">
+          <div class="rep-val" id="repVal">90%</div>
+        </div>
+      </label>
+    </div>
+  </div>
+
+  <button class="btn-primary" id="calcBtn">Plan this route</button>
+
+  <!-- RESULTS -->
+  <div id="results">
+
+    <div class="panel">
+      <div class="result-hero">
+        <div class="lead">Recommended aircraft</div>
+        <h2 id="resName">—</h2>
+        <div class="mfr" id="resMfr">—</div>
+      </div>
+      <div class="spec-strip">
+        <div class="spec"><div class="k">Flight time</div><div class="v" id="resFlightTime">—</div></div>
+        <div class="spec"><div class="k">Flights/day</div><div class="v" id="resFreq">—</div></div>
+        <div class="spec"><div class="k">Range</div><div class="v" id="resRange">—</div></div>
+        <div class="spec"><div class="k">Min runway</div><div class="v" id="resRwy">—</div></div>
+      </div>
+      <div class="note" id="rwyWarn" style="display:none;"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><span class="tag">Balanced Seating Plan</span><span class="num">Per aircraft / per flight</span></div>
+      <div class="seat-plan">
+        <div class="gauge-row">
+          <div class="gauge-label">
+            <span class="cls y">Y · Economy</span>
+            <span class="nums" id="gaugeYNums">—</span>
+          </div>
+          <div class="gauge-track"><div class="gauge-fill y" id="gaugeY" style="width:0%"></div></div>
+        </div>
+        <div class="gauge-row">
+          <div class="gauge-label">
+            <span class="cls j">J · Business</span>
+            <span class="nums" id="gaugeJNums">—</span>
+          </div>
+          <div class="gauge-track"><div class="gauge-fill j" id="gaugeJ" style="width:0%"></div></div>
+        </div>
+        <div class="gauge-row">
+          <div class="gauge-label">
+            <span class="cls f">F · First</span>
+            <span class="nums" id="gaugeFNums">—</span>
+          </div>
+          <div class="gauge-track"><div class="gauge-fill f" id="gaugeF" style="width:0%"></div></div>
+        </div>
+      </div>
+      <div class="note" id="seatNote"></div>
+    </div>
+
+    <div class="panel">
+      <div class="fleet-note">
+        <div class="big" id="fleetSize">—</div>
+        <div class="txt" id="fleetTxt">—</div>
+      </div>
+      <div class="note warn" id="capNote" style="display:none;"></div>
+    </div>
+
+    <div class="panel">
+      <div class="runners">
+        <div class="title">Also considered</div>
+        <div id="runnerList"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <details class="install">
+    <summary>Save this tool to your phone's home screen</summary>
+    <div style="margin-top:10px;">
+      In <b>Chrome</b> on Android: tap the <b>⋮</b> menu (top right) → <b>Add to Home screen</b> → <b>Add</b>.
+      A launch icon will appear on your home screen and open this planner directly, no browser bar needed.
+      Everything on this page runs locally in your phone — no data is sent anywhere, so it works fine offline once saved.
+    </div>
+  </details>
+
+  <div class="foot">AM4 STEAM · 85 AIRCRAFT · UNOFFICIAL FAN TOOL</div>
+</div>
+
+<script>
+const FLEET = [{"id": 1, "name": "B747-400", "mfr": "Boeing", "speed": 982.3, "fuel": 22.89, "co2": 0.18, "cost": 92136845, "cap": 416, "rwy": 10250, "range": 14500}, {"id": 2, "name": "A380-800", "mfr": "Airbus", "speed": 1048.95, "fuel": 22.26, "co2": 0.16, "cost": 215629503, "cap": 600, "rwy": 9680, "range": 14500}, {"id": 3, "name": "B737-800", "mfr": "Boeing", "speed": 725.4, "fuel": 9.4, "co2": 0.12, "cost": 4407858, "cap": 184, "rwy": 7550, "range": 7000}, {"id": 4, "name": "A319-200", "mfr": "Airbus", "speed": 834.6, "fuel": 8.4, "co2": 0.1, "cost": 5093525, "cap": 117, "rwy": 6850, "range": 7000}, {"id": 5, "name": "A320-200", "mfr": "Airbus", "speed": 880.61, "fuel": 11.55, "co2": 0.14, "cost": 6770196, "cap": 164, "rwy": 6500, "range": 5700}, {"id": 6, "name": "MD80", "mfr": "McDonnell Douglas", "speed": 867.77, "fuel": 17.44, "co2": 0.2, "cost": 2161616, "cap": 130, "rwy": 2000, "range": 6000}, {"id": 7, "name": "A330-300", "mfr": "Airbus", "speed": 958.1, "fuel": 19.26, "co2": 0.22, "cost": 43330073, "cap": 335, "rwy": 9090, "range": 10000}, {"id": 8, "name": "A340-300", "mfr": "Airbus", "speed": 1003.52, "fuel": 21.4, "co2": 0.25, "cost": 55469568, "cap": 335, "rwy": 10200, "range": 14000}, {"id": 9, "name": "CRJ 200", "mfr": "Bombardier", "speed": 801.9, "fuel": 6.72, "co2": 0.09, "cost": 621621, "cap": 50, "rwy": 2000, "range": 3500}, {"id": 10, "name": "BAe146", "mfr": "British Aerospace", "speed": 675.0, "fuel": 9.3, "co2": 0.12, "cost": 762450, "cap": 85, "rwy": 6500, "range": 2000}, {"id": 11, "name": "Challenger 300", "mfr": "Bombardier", "speed": 944.61, "fuel": 10.1, "co2": 0.12, "cost": 223915, "cap": 16, "rwy": 3500, "range": 3000}, {"id": 12, "name": "Cessna 172", "mfr": "Cessna", "speed": 221.48, "fuel": 3.76, "co2": 0.05, "cost": 51000, "cap": 3, "rwy": 2500, "range": 1000}, {"id": 13, "name": "B757-200", "mfr": "Boeing", "speed": 867.0, "fuel": 12.96, "co2": 0.15, "cost": 9723701, "cap": 200, "rwy": 7800, "range": 7222}, {"id": 14, "name": "Concorde", "mfr": "Aerospatiale", "speed": 1932.84, "fuel": 32.9, "co2": 0.35, "cost": 407808000, "cap": 120, "rwy": 11800, "range": 7500}, {"id": 15, "name": "B777-200LR", "mfr": "Boeing", "speed": 986.45, "fuel": 19.19, "co2": 0.24, "cost": 65912406, "cap": 300, "rwy": 11000, "range": 14500}, {"id": 16, "name": "A321-200", "mfr": "Airbus", "speed": 834.6, "fuel": 18.9, "co2": 0.15, "cost": 8154432, "cap": 220, "rwy": 7250, "range": 6000}, {"id": 17, "name": "B787-8", "mfr": "Boeing", "speed": 821.73, "fuel": 15.2, "co2": 0.2, "cost": 19411920, "cap": 250, "rwy": 9000, "range": 14500}, {"id": 18, "name": "Legacy 600", "mfr": "Embraer", "speed": 783.96, "fuel": 8.0, "co2": 0.1, "cost": 360159, "cap": 13, "rwy": 2000, "range": 6060}, {"id": 19, "name": "ERJ 190-100AR", "mfr": "Embraer", "speed": 870.35, "fuel": 10.1, "co2": 0.12, "cost": 2472381, "cap": 110, "rwy": 2000, "range": 4448}, {"id": 20, "name": "A340-600", "mfr": "Airbus", "speed": 870.72, "fuel": 20.68, "co2": 0.28, "cost": 69887329, "cap": 380, "rwy": 10200, "range": 14630}, {"id": 21, "name": "B767-200ER", "mfr": "Boeing", "speed": 995.17, "fuel": 16.32, "co2": 0.2, "cost": 14114834, "cap": 224, "rwy": 7800, "range": 12200}, {"id": 22, "name": "ATR 72-500", "mfr": "Aerospatiale", "speed": 552.63, "fuel": 11.44, "co2": 0.14, "cost": 365902, "cap": 64, "rwy": 6500, "range": 1650}, {"id": 23, "name": "ATR 42-500", "mfr": "Aerospatiale", "speed": 550.44, "fuel": 14.88, "co2": 0.2, "cost": 122750, "cap": 50, "rwy": 6500, "range": 1611}, {"id": 24, "name": "MD-11", "mfr": "McDonnell Douglas", "speed": 928.56, "fuel": 24.48, "co2": 0.3, "cost": 57269139, "cap": 410, "rwy": 2000, "range": 12655}, {"id": 25, "name": "DHC-8-Q400", "mfr": "Bombardier", "speed": 733.7, "fuel": 9.9, "co2": 0.11, "cost": 804752, "cap": 70, "rwy": 2000, "range": 2522}, {"id": 26, "name": "Superjet 100-95", "mfr": "Sukhoi", "speed": 839.45, "fuel": 9.63, "co2": 0.11, "cost": 1610270, "cap": 98, "rwy": 2000, "range": 2950}, {"id": 27, "name": "B727-200", "mfr": "Boeing", "speed": 972.06, "fuel": 15.15, "co2": 0.19, "cost": 4883110, "cap": 189, "rwy": 6450, "range": 4450}, {"id": 28, "name": "A350-900", "mfr": "Airbus", "speed": 859.95, "fuel": 15.98, "co2": 0.21, "cost": 70503048, "cap": 314, "rwy": 8760, "range": 14500}, {"id": 29, "name": "Tu-154", "mfr": "Tupolev", "speed": 893.0, "fuel": 14.88, "co2": 0.2, "cost": 5107721, "cap": 180, "rwy": 2000, "range": 5280}, {"id": 30, "name": "L-1011-200", "mfr": "Lockheed", "speed": 837.9, "fuel": 17.28, "co2": 0.22, "cost": 24777200, "cap": 263, "rwy": 2000, "range": 7420}, {"id": 31, "name": "B777-300ER", "mfr": "Boeing", "speed": 1035.5, "fuel": 19.19, "co2": 0.24, "cost": 68243786, "cap": 350, "rwy": 11000, "range": 14685}, {"id": 32, "name": "B757-300", "mfr": "Boeing", "speed": 867.0, "fuel": 18.36, "co2": 0.21, "cost": 7002640, "cap": 243, "rwy": 7800, "range": 6421}, {"id": 33, "name": "A318-100", "mfr": "Airbus", "speed": 834.6, "fuel": 8.4, "co2": 0.1, "cost": 4380431, "cap": 117, "rwy": 6500, "range": 6020}, {"id": 34, "name": "B737-100", "mfr": "Boeing", "speed": 795.6, "fuel": 12.12, "co2": 0.15, "cost": 1514699, "cap": 118, "rwy": 7550, "range": 3440}, {"id": 35, "name": "B747-8", "mfr": "Boeing", "speed": 1096.68, "fuel": 21.84, "co2": 0.26, "cost": 121097727, "cap": 467, "rwy": 10250, "range": 14815}, {"id": 36, "name": "B767-300ER", "mfr": "Boeing", "speed": 936.1, "fuel": 20.2, "co2": 0.25, "cost": 33435451, "cap": 269, "rwy": 7800, "range": 11065}, {"id": 37, "name": "B767-400ER", "mfr": "Boeing", "speed": 927.59, "fuel": 21.42, "co2": 0.26, "cost": 33694208, "cap": 304, "rwy": 7800, "range": 10415}, {"id": 38, "name": "A330-200", "mfr": "Airbus", "speed": 958.1, "fuel": 18.19, "co2": 0.21, "cost": 43631874, "cap": 253, "rwy": 9090, "range": 12500}, {"id": 39, "name": "A340-200", "mfr": "Airbus", "speed": 949.76, "fuel": 18.18, "co2": 0.22, "cost": 15688189, "cap": 239, "rwy": 9810, "range": 14800}, {"id": 40, "name": "A340-500", "mfr": "Airbus", "speed": 861.65, "fuel": 17.1, "co2": 0.24, "cost": 66262163, "cap": 313, "rwy": 10200, "range": 14500}, {"id": 41, "name": "B737-700", "mfr": "Boeing", "speed": 761.76, "fuel": 10.45, "co2": 0.14, "cost": 4085576, "cap": 149, "rwy": 7550, "range": 6230}, {"id": 44, "name": "B737-400", "mfr": "Boeing", "speed": 733.2, "fuel": 14.0, "co2": 0.18, "cost": 3282313, "cap": 159, "rwy": 7550, "range": 4010}, {"id": 48, "name": "B737-900ER", "mfr": "Boeing", "speed": 831.23, "fuel": 11.11, "co2": 0.14, "cost": 9225912, "cap": 215, "rwy": 7550, "range": 5925}, {"id": 58, "name": "A350-800", "mfr": "Airbus", "speed": 859.95, "fuel": 15.98, "co2": 0.21, "cost": 62240270, "cap": 270, "rwy": 8760, "range": 14500}, {"id": 59, "name": "A350-900R", "mfr": "Airbus", "speed": 859.95, "fuel": 15.98, "co2": 0.21, "cost": 82723576, "cap": 314, "rwy": 8760, "range": 14500}, {"id": 60, "name": "A350-1000", "mfr": "Airbus", "speed": 859.95, "fuel": 15.98, "co2": 0.21, "cost": 77538384, "cap": 350, "rwy": 8760, "range": 14800}, {"id": 67, "name": "B787-9", "mfr": "Boeing", "speed": 821.73, "fuel": 15.2, "co2": 0.2, "cost": 69997851, "cap": 290, "rwy": 9000, "range": 14500}, {"id": 73, "name": "B777-200", "mfr": "Boeing", "speed": 950.25, "fuel": 18.54, "co2": 0.22, "cost": 60803647, "cap": 400, "rwy": 9000, "range": 9695}, {"id": 74, "name": "B777-200ER", "mfr": "Boeing", "speed": 1013.6, "fuel": 19.19, "co2": 0.24, "cost": 84172921, "cap": 400, "rwy": 11000, "range": 14260}, {"id": 75, "name": "B777-300", "mfr": "Boeing", "speed": 877.85, "fuel": 17.67, "co2": 0.24, "cost": 89987157, "cap": 451, "rwy": 9000, "range": 11135}, {"id": 76, "name": "B777-300LR", "mfr": "Boeing", "speed": 1026.0, "fuel": 21.63, "co2": 0.26, "cost": 131844032, "cap": 451, "rwy": 11000, "range": 14500}, {"id": 109, "name": "DC-10-10", "mfr": "McDonnell Douglas", "speed": 1007.88, "fuel": 20.33, "co2": 0.24, "cost": 6806411, "cap": 250, "rwy": 2000, "range": 6436}, {"id": 212, "name": "DC-9-10", "mfr": "McDonnell Douglas", "speed": 893.97, "fuel": 13.44, "co2": 0.18, "cost": 659657, "cap": 90, "rwy": 2000, "range": 2036}, {"id": 227, "name": "MD-11C", "mfr": "McDonnell Douglas", "speed": 954.84, "fuel": 25.92, "co2": 0.3, "cost": 56273548, "cap": 410, "rwy": 2000, "range": 12435}, {"id": 256, "name": "Il-96-300", "mfr": "Ilyushin", "speed": 833.0, "fuel": 23.52, "co2": 0.19, "cost": 31671000, "cap": 300, "rwy": 2000, "range": 11500}, {"id": 258, "name": "Il-96-400", "mfr": "Ilyushin", "speed": 809.1, "fuel": 27.72, "co2": 0.18, "cost": 40441348, "cap": 436, "rwy": 2000, "range": 10000}, {"id": 299, "name": "B737 MAX 9", "mfr": "Boeing", "speed": 880.95, "fuel": 7.21, "co2": 0.09, "cost": 18849600, "cap": 200, "rwy": 7550, "range": 7000}, {"id": 300, "name": "A320-NEO", "mfr": "Airbus", "speed": 892.5, "fuel": 7.07, "co2": 0.09, "cost": 14770196, "cap": 164, "rwy": 6500, "range": 7000}, {"id": 302, "name": "C S100", "mfr": "Bombardier", "speed": 904.7, "fuel": 13.2, "co2": 0.15, "cost": 2697150, "cap": 110, "rwy": 4449, "range": 5463}, {"id": 303, "name": "C S300", "mfr": "Bombardier", "speed": 904.7, "fuel": 15.12, "co2": 0.18, "cost": 4984356, "cap": 135, "rwy": 4800, "range": 5463}, {"id": 304, "name": "B777-8X", "mfr": "Boeing", "speed": 950.6, "fuel": 19.6, "co2": 0.25, "cost": 77983382, "cap": 350, "rwy": 9000, "range": 16100}, {"id": 305, "name": "B777-9X", "mfr": "Boeing", "speed": 931.2, "fuel": 21.56, "co2": 0.28, "cost": 91150989, "cap": 406, "rwy": 9000, "range": 14500}, {"id": 306, "name": "A321-NEO", "mfr": "Airbus", "speed": 892.5, "fuel": 10.1, "co2": 0.12, "cost": 22760999, "cap": 189, "rwy": 6500, "range": 7250}, {"id": 307, "name": "A330-800neo", "mfr": "Airbus", "speed": 800.8, "fuel": 12.0, "co2": 0.15, "cost": 85325684, "cap": 406, "rwy": 9500, "range": 13900}, {"id": 308, "name": "A330-900neo", "mfr": "Airbus", "speed": 800.8, "fuel": 13.0, "co2": 0.16, "cost": 109315468, "cap": 440, "rwy": 9950, "range": 12130}, {"id": 309, "name": "E175-E2", "mfr": "Embraer", "speed": 965.7, "fuel": 11.33, "co2": 0.14, "cost": 3197562, "cap": 80, "rwy": 4265, "range": 3820}, {"id": 310, "name": "E190-E2", "mfr": "Embraer", "speed": 930.9, "fuel": 11.77, "co2": 0.14, "cost": 3387562, "cap": 97, "rwy": 4314, "range": 3820}, {"id": 311, "name": "E195-E2", "mfr": "Embraer", "speed": 930.9, "fuel": 13.91, "co2": 0.16, "cost": 4216798, "cap": 120, "rwy": 4593, "range": 3820}, {"id": 312, "name": "B737 MAX 8", "mfr": "Boeing", "speed": 880.95, "fuel": 7.21, "co2": 0.09, "cost": 18011300, "cap": 180, "rwy": 7500, "range": 6500}, {"id": 313, "name": "B737 MAX 7", "mfr": "Boeing", "speed": 880.95, "fuel": 7.21, "co2": 0.09, "cost": 17346513, "cap": 160, "rwy": 7300, "range": 6850}, {"id": 314, "name": "B737 MAX 10", "mfr": "Boeing", "speed": 880.95, "fuel": 7.21, "co2": 0.1, "cost": 19649600, "cap": 225, "rwy": 7600, "range": 7000}, {"id": 315, "name": "A321-XLR", "mfr": "Airbus", "speed": 919.8, "fuel": 14.14, "co2": 0.16, "cost": 29990999, "cap": 220, "rwy": 7500, "range": 8900}, {"id": 320, "name": "B787-10", "mfr": "Boeing", "speed": 859.95, "fuel": 18.62, "co2": 0.21, "cost": 72795638, "cap": 440, "rwy": 8000, "range": 12000}, {"id": 321, "name": "A319NEO", "mfr": "Airbus", "speed": 949.05, "fuel": 11.0, "co2": 0.08, "cost": 6845472, "cap": 160, "rwy": 6000, "range": 6950}, {"id": 322, "name": "A220-100", "mfr": "Airbus", "speed": 966.81, "fuel": 10.6, "co2": 0.09, "cost": 3234528, "cap": 135, "rwy": 4790, "range": 5750}, {"id": 323, "name": "A220-300", "mfr": "Airbus", "speed": 966.81, "fuel": 12.72, "co2": 0.1, "cost": 5619831, "cap": 160, "rwy": 4900, "range": 6110}, {"id": 325, "name": "C919", "mfr": "COMAC", "speed": 979.7, "fuel": 11.44, "co2": 0.12, "cost": 6517748, "cap": 168, "rwy": 5200, "range": 5555}, {"id": 333, "name": "MC-21-200", "mfr": "Irkut", "speed": 1095.57, "fuel": 14.42, "co2": 0.13, "cost": 4522716, "cap": 162, "rwy": 6400, "range": 5000}, {"id": 334, "name": "MC-21-300", "mfr": "Irkut", "speed": 1095.57, "fuel": 17.51, "co2": 0.14, "cost": 4552276, "cap": 198, "rwy": 6600, "range": 5000}, {"id": 335, "name": "B747SP", "mfr": "Boeing", "speed": 990.0, "fuel": 21.78, "co2": 0.26, "cost": 40824000, "cap": 350, "rwy": 7545, "range": 10800}, {"id": 336, "name": "B727-100", "mfr": "Boeing", "speed": 1009.34, "fuel": 13.0, "co2": 0.17, "cost": 1364217, "cap": 131, "rwy": 8300, "range": 3056}, {"id": 337, "name": "F100", "mfr": "Fokker", "speed": 694.6, "fuel": 20.68, "co2": 0.16, "cost": 861279, "cap": 122, "rwy": 6000, "range": 4300}, {"id": 344, "name": "MC-21-400", "mfr": "Irkut", "speed": 1095.57, "fuel": 19.57, "co2": 0.16, "cost": 5204503, "cap": 230, "rwy": 6800, "range": 5500}, {"id": 351, "name": "L-1011-500", "mfr": "Lockheed", "speed": 876.12, "fuel": 19.2, "co2": 0.25, "cost": 33120715, "cap": 315, "rwy": 9400, "range": 9900}, {"id": 373, "name": "A350-900ULR", "mfr": "Airbus", "speed": 848.12, "fuel": 13.16, "co2": 0.18, "cost": 91723576, "cap": 300, "rwy": 8760, "range": 18000}];
+
+// ---------- state ----------
+let mode = "easy";
+document.getElementById("btnEasy").addEventListener("click", () => setMode("easy"));
+document.getElementById("btnRealism").addEventListener("click", () => setMode("realism"));
+function setMode(m){
+  mode = m;
+  document.getElementById("btnEasy").classList.toggle("active", m==="easy");
+  document.getElementById("btnRealism").classList.toggle("active", m==="realism");
+}
+
+const repSlider = document.getElementById("reputation");
+const repVal = document.getElementById("repVal");
+repSlider.addEventListener("input", () => repVal.textContent = repSlider.value + "%");
+
+const distanceInput = document.getElementById("distance");
+distanceInput.addEventListener("input", () => {
+  document.getElementById("distEcho").textContent = (distanceInput.value ? distanceInput.value : "—") + " km";
+});
+
+// ---------- engine ----------
+const UNIT = { y: 1, j: 2, f: 3 };
+const GROUND_TURNAROUND_H = 1.0; // approximate ground/turnaround time per leg
+const EASY_SPEED_BONUS = 1.5;    // Easy mode planes cruise faster in AM4
+
+function computeFlightsPerDay(distanceKm, speedKmh){
+  const effSpeed = mode === "easy" ? speedKmh * EASY_SPEED_BONUS : speedKmh;
+  const flightTimeH = distanceKm / effSpeed;
+  const cycleH = flightTimeH + GROUND_TURNAROUND_H;
+  const flights = Math.max(1, Math.floor(24 / cycleH));
+  return { flightTimeH, flights: Math.min(flights, 12) };
+}
+
+// Balanced, proportional seat allocation within capacity C (in units)
+function allocateSeats(C, yDem, jDem, fDem){
+  const unitDem = yDem*UNIT.y + jDem*UNIT.j + fDem*UNIT.f;
+  let y, j, f;
+  if (unitDem <= C || unitDem === 0){
+    // demand fits: give exactly what's needed, dump leftover into economy
+    y = Math.round(yDem);
+    j = Math.round(jDem);
+    f = Math.round(fDem);
+    const used = y*UNIT.y + j*UNIT.j + f*UNIT.f;
+    const leftover = C - used;
+    if (leftover > 0) y += Math.floor(leftover / UNIT.y);
+  } else {
+    // demand exceeds capacity: proportional split by each class's SHARE of unit-demand
+    const shareY = (yDem*UNIT.y) / unitDem;
+    const shareJ = (jDem*UNIT.j) / unitDem;
+    const shareF = (fDem*UNIT.f) / unitDem;
+    const targetUnitsY = C * shareY;
+    const targetUnitsJ = C * shareJ;
+    const targetUnitsF = C * shareF;
+    y = Math.floor(targetUnitsY / UNIT.y);
+    j = Math.floor(targetUnitsJ / UNIT.j);
+    f = Math.floor(targetUnitsF / UNIT.f);
+    // distribute rounding remainder (cheapest unit first = economy)
+    let used = y*UNIT.y + j*UNIT.j + f*UNIT.f;
+    let remainder = C - used;
+    while (remainder >= UNIT.y){ y += 1; remainder -= UNIT.y; }
+  }
+  return { y, j, f, unitsUsed: y*UNIT.y + j*UNIT.j + f*UNIT.f };
+}
+
+function fmtNum(n){ return Math.round(n).toLocaleString(); }
+function fmtMoney(n){ return "$" + Math.round(n).toLocaleString(); }
+
+document.getElementById("calcBtn").addEventListener("click", runPlan);
+
+function runPlan(){
+  const distance = parseFloat(distanceInput.value);
+  const yDem = parseFloat(document.getElementById("demY").value) || 0;
+  const jDem = parseFloat(document.getElementById("demJ").value) || 0;
+  const fDem = parseFloat(document.getElementById("demF").value) || 0;
+  const reputation = parseFloat(repSlider.value);
+
+  if (!distance || distance <= 0){
+    distanceInput.focus();
+    distanceInput.style.borderColor = "var(--red)";
+    setTimeout(()=> distanceInput.style.borderColor = "", 900);
+    return;
+  }
+  if (yDem+jDem+fDem <= 0){
+    alert("Enter at least some daily demand for Y, J or F.");
+    return;
+  }
+
+  // Reputation -> effective load factor. Realism mode needs higher rep to fill seats.
+  const repFactor = mode === "realism"
+    ? Math.min(1, Math.max(0.15, (reputation/100) * 0.92))
+    : Math.min(1, Math.max(0.2, (reputation/100)));
+
+  const effY = yDem * repFactor;
+  const effJ = jDem * repFactor;
+  const effF = fDem * repFactor;
+  const totalUnitDemand = effY*UNIT.y + effJ*UNIT.j + effF*UNIT.f;
+
+  // candidates in range
+  const candidates = FLEET.filter(a => a.range >= distance);
+  if (candidates.length === 0){
+    alert("No aircraft in this list has enough range for that distance — even with a stopover you'd need to split this route. Try a shorter direct distance.");
+    return;
+  }
+
+  const scored = candidates.map(a => {
+    const { flightTimeH, flights } = computeFlightsPerDay(distance, a.speed);
+    const dailyCapacityUnits = a.cap * flights;
+    const coverage = dailyCapacityUnits / totalUnitDemand;
+    return { a, flightTimeH, flights, dailyCapacityUnits, coverage };
+  });
+
+  // Group 1: aircraft whose single fleet-type can cover full daily demand at max frequency
+  const covering = scored.filter(s => s.coverage >= 1);
+  let pick;
+  if (covering.length > 0){
+    covering.sort((x,y) => y.flights - x.flights || x.a.cost - y.a.cost);
+    pick = covering[0];
+  } else {
+    scored.sort((x,y) => y.dailyCapacityUnits - x.dailyCapacityUnits || y.flights - x.flights);
+    pick = scored[0];
+  }
+
+  // runner-ups: next best by (flights desc, then coverage closeness)
+  const runners = scored
+    .filter(s => s.a.id !== pick.a.id)
+    .sort((x,y) => {
+      const xOk = x.coverage >= 1 ? 1 : 0;
+      const yOk = y.coverage >= 1 ? 1 : 0;
+      if (xOk !== yOk) return yOk - xOk;
+      return y.flights - x.flights;
+    })
+    .slice(0, 3);
+
+  renderResults({ pick, totalUnitDemand, effY, effJ, effF, yDem, jDem, fDem, distance, runners, reputation });
+}
+
+function renderResults(ctx){
+  const { pick, effY, effJ, effF, yDem, jDem, fDem, distance, runners, reputation } = ctx;
+  const a = pick.a;
+
+  document.getElementById("resName").textContent = a.name;
+  document.getElementById("resMfr").textContent = a.mfr + " · " + fmtMoney(a.cost) + " · cap " + a.cap;
+  document.getElementById("resFlightTime").textContent = pick.flightTimeH.toFixed(1) + "h";
+  document.getElementById("resFreq").textContent = pick.flights + "x";
+  document.getElementById("resRange").textContent = fmtNum(a.range) + "km";
+  document.getElementById("resRwy").textContent = fmtNum(a.rwy) + "ft";
+
+  const rwyWarn = document.getElementById("rwyWarn");
+  if (mode === "realism"){
+    rwyWarn.style.display = "block";
+    rwyWarn.innerHTML = "<b>Realism check:</b> both airports on this route need runway ≥ <b>" + fmtNum(a.rwy) + " ft</b>. Verify this against your actual airports before buying.";
+  } else {
+    rwyWarn.style.display = "none";
+  }
+
+  // demand per flight (spread evenly across the day's frequency)
+  const perFlightY = effY / pick.flights;
+  const perFlightJ = effJ / pick.flights;
+  const perFlightF = effF / pick.flights;
+
+  const seats = allocateSeats(a.cap, perFlightY, perFlightJ, perFlightF);
+  const totalSeats = seats.y + seats.j + seats.f;
+
+  const maxUnit = a.cap; // gauge scale = full capacity in units
+  document.getElementById("gaugeY").style.width = (100 * (seats.y*UNIT.y) / maxUnit).toFixed(1) + "%";
+  document.getElementById("gaugeJ").style.width = (100 * (seats.j*UNIT.j) / maxUnit).toFixed(1) + "%";
+  document.getElementById("gaugeF").style.width = (100 * (seats.f*UNIT.f) / maxUnit).toFixed(1) + "%";
+
+  document.getElementById("gaugeYNums").innerHTML = "<b>" + seats.y + "</b> seats · demand " + fmtNum(perFlightY) + "/flight";
+  document.getElementById("gaugeJNums").innerHTML = "<b>" + seats.j + "</b> seats · demand " + fmtNum(perFlightJ) + "/flight";
+  document.getElementById("gaugeFNums").innerHTML = "<b>" + seats.f + "</b> seats · demand " + fmtNum(perFlightF) + "/flight";
+
+  const capNote = document.getElementById("capNote");
+  const seatNote = document.getElementById("seatNote");
+  const totalUnitDemandPF = perFlightY*UNIT.y + perFlightJ*UNIT.j + perFlightF*UNIT.f;
+  if (totalUnitDemandPF > a.cap + 0.5){
+    seatNote.innerHTML = "Demand per flight exceeds this aircraft's capacity, so seats are split <b>proportionally</b> by each class's share of demand — no class is zeroed out to feed another. Configuration: <b>" + seats.y + "Y / " + seats.j + "J / " + seats.f + "F</b> (" + totalSeats + " seats, " + a.cap + " units used).";
+  } else {
+    seatNote.innerHTML = "This aircraft comfortably covers demand for one flight, with spare capacity added to Economy as buffer. Configuration: <b>" + seats.y + "Y / " + seats.j + "J / " + seats.f + "F</b> (" + totalSeats + " seats).";
+  }
+
+  // fleet sizing
+  const dailyCapUnits = pick.dailyCapacityUnits;
+  const fleetSize = Math.max(1, Math.ceil(ctx.totalUnitDemand / dailyCapUnits));
+  document.getElementById("fleetSize").textContent = fleetSize;
+  document.getElementById("fleetTxt").innerHTML = fleetSize === 1
+    ? "<b>1 aircraft</b> at " + pick.flights + " flights/day fully covers this route's daily demand at ~" + Math.round(reputation) + "% reputation."
+    : "<b>" + fleetSize + " " + a.name + "s</b> needed (each flying " + pick.flights + "x/day) to cover total daily demand at ~" + Math.round(reputation) + "% reputation.";
+
+  if (pick.coverage < 1){
+    capNote.style.display = "block";
+    capNote.innerHTML = "<b>Note:</b> even at max frequency, a single " + a.name + " can't fully absorb this route's demand — that's why a fleet of " + fleetSize + " is suggested rather than one plane.";
+  } else {
+    capNote.style.display = "none";
+  }
+
+  // runners
+  const runnerList = document.getElementById("runnerList");
+  runnerList.innerHTML = "";
+  runners.forEach(r => {
+    const div = document.createElement("div");
+    div.className = "runner";
+    div.innerHTML = "<span class='rname'>" + r.a.name + "</span><span class='rmeta'>" + r.flights + "x/day · " + fmtNum(r.a.range) + "km · " + (r.coverage>=1 ? "covers demand" : "partial") + "</span>";
+    runnerList.appendChild(div);
+  });
+
+  document.getElementById("results").style.display = "block";
+  document.getElementById("results").scrollIntoView({behavior:"smooth", block:"start"});
+}
+</script>
+</body>
+</html>
