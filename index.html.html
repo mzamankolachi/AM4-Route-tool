@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AM4 Route Planner</title>
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="AM4 Planner">
+<meta name="theme-color" content="#0A0D12">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%230A0D12'/%3E%3Ctext x='50' y='68' font-size='60' text-anchor='middle' fill='%23FFB020'%3E%E2%9C%88%EF%B8%8F%3C/text%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#0A0D12; --panel:#12161D; --panel2:#171C24; --line:#232A35; --line-soft:#1A2029;
+    --amber:#FFB020; --amber-dim:#8A6318; --cyan:#4FD1C5; --green:#5FD98A; --red:#FF5A5A;
+    --silver:#B8C4D0; --bronze:#C98A4B; --text:#E7EAEE; --muted:#7C8698;
+    --mono: ui-monospace, "SF Mono", "Roboto Mono", "IBM Plex Mono", Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:var(--sans);}
+  body{min-height:100vh; padding-bottom:40px; background:radial-gradient(1200px 600px at 50% -10%, #131a24 0%, var(--bg) 60%);}
+  ::selection{background:var(--amber); color:#0A0D12;}
+  .topbar{position:sticky; top:0; z-index:20; background:linear-gradient(180deg, rgba(10,13,18,.97), rgba(10,13,18,.9)); backdrop-filter:blur(6px); border-bottom:1px solid var(--line); padding:14px 16px 12px;}
+  .topbar .eyebrow{font-family:var(--mono); font-size:10.5px; letter-spacing:.18em; color:var(--amber); text-transform:uppercase; display:flex; align-items:center; gap:8px;}
+  .topbar .eyebrow .dot{width:6px;height:6px;border-radius:50%;background:var(--cyan); box-shadow:0 0 8px var(--cyan);}
+  .topbar h1{margin:4px 0 0; font-size:20px; font-weight:800; letter-spacing:-.01em;}
+  .topbar h1 span{color:var(--muted); font-weight:500;}
+  .wrap{max-width:640px; margin:0 auto; padding:16px;}
+  .panel{background:var(--panel); border:1px solid var(--line); border-radius:10px; margin-bottom:14px; overflow:hidden;}
+  .panel-head{display:flex; align-items:center; justify-content:space-between; padding:10px 14px; border-bottom:1px solid var(--line-soft); background:var(--panel2);}
+  .panel-head .tag{font-family:var(--mono); font-size:10px; letter-spacing:.14em; color:var(--muted); text-transform:uppercase;}
+  .panel-head .num{font-family:var(--mono); font-size:11px; color:var(--amber); border:1px solid var(--amber-dim); border-radius:4px; padding:1px 6px;}
+  .panel-body{padding:14px;}
+  label.field{display:block; margin-bottom:14px;}
+  label.field:last-child{margin-bottom:0;}
+  .field-label{display:flex; justify-content:space-between; align-items:baseline; font-size:12.5px; color:var(--muted); margin-bottom:6px; letter-spacing:.02em;}
+  .field-label b{color:var(--text); font-weight:600;}
+  input[type=number], input[type=range]{width:100%;}
+  input[type=number]{background:#0D1117; border:1px solid var(--line); color:var(--amber); font-family:var(--mono); font-size:20px; font-weight:600; border-radius:8px; padding:10px 12px; letter-spacing:.02em;}
+  input[type=number]:focus{outline:none; border-color:var(--amber);}
+  input[type=number]::-webkit-inner-spin-button{opacity:1;}
+  .grid3{display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;}
+  .class-chip{text-align:center; font-family:var(--mono); font-size:11px; color:var(--muted); letter-spacing:.12em; margin-bottom:6px;}
+  .class-chip.y{color:#7FD8A0;} .class-chip.j{color:#78B7FF;} .class-chip.f{color:#E6A6FF;}
+  .toggle-row{display:flex; gap:8px;}
+  .toggle-btn{flex:1; text-align:center; padding:12px 8px; border-radius:8px; border:1px solid var(--line); background:#0D1117; color:var(--muted); font-family:var(--mono); font-size:12.5px; letter-spacing:.06em; cursor:pointer; transition:all .15s ease; text-transform:uppercase;}
+  .toggle-btn.active{border-color:var(--amber); color:var(--amber); background:#1A140680;}
+  .toggle-btn small{display:block; font-family:var(--sans); font-size:10.5px; color:var(--muted); text-transform:none; margin-top:3px; letter-spacing:0;}
+  .rep-row{display:flex; align-items:center; gap:12px;}
+  input[type=range]{-webkit-appearance:none; height:4px; background:var(--line); border-radius:2px; flex:1;}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none; width:18px; height:18px; border-radius:50%; background:var(--amber); border:2px solid #0A0D12; cursor:pointer; box-shadow:0 0 0 3px rgba(255,176,32,.15);}
+  .rep-val{font-family:var(--mono); font-size:18px; color:var(--amber); font-weight:700; min-width:52px; text-align:right;}
+  .btn-primary{width:100%; padding:15px; margin-top:4px; border-radius:9px; border:none; background:linear-gradient(180deg,#FFC04A,#FFA80E); color:#1A1200; font-weight:800; font-size:14.5px; letter-spacing:.03em; cursor:pointer; font-family:var(--sans); text-transform:uppercase; box-shadow:0 4px 14px rgba(255,176,32,.18);}
+  .btn-primary:active{transform:translateY(1px);}
+  #results{display:none;}
+  #results .section-title{font-family:var(--mono); font-size:11px; letter-spacing:.16em; color:var(--muted); text-transform:uppercase; margin:22px 2px 10px;}
+  .rank-card{border:1px solid var(--line); position:relative;}
+  .rank-card.r1{border-color:var(--amber-dim); box-shadow:0 0 0 1px rgba(255,176,32,.12), 0 8px 24px rgba(255,176,32,.08);}
+  .rank-badge{position:absolute; top:14px; right:14px; z-index:2; font-family:var(--mono); font-weight:800; font-size:12px; letter-spacing:.06em; padding:4px 10px; border-radius:20px; border:1px solid;}
+  .rank-badge.r1{color:var(--amber); border-color:var(--amber-dim); background:rgba(255,176,32,.08);}
+  .rank-badge.r2{color:var(--silver); border-color:#3A4653; background:rgba(184,196,208,.06);}
+  .rank-badge.r3{color:var(--bronze); border-color:#5A3E23; background:rgba(201,138,75,.06);}
+  .result-hero{padding:18px 14px; background:linear-gradient(180deg, #171C24, #12161D);}
+  .result-hero .lead{font-family:var(--mono); font-size:10.5px; letter-spacing:.16em; color:var(--muted); text-transform:uppercase;}
+  .result-hero h2{margin:6px 0 2px; font-size:22px; font-weight:800; padding-right:70px;}
+  .result-hero .mfr{font-size:13px; color:var(--muted); margin-bottom:14px;}
+  .spec-strip{display:grid; grid-template-columns:repeat(4,1fr); gap:0; border-top:1px solid var(--line-soft);}
+  .spec{padding:10px 6px; text-align:center; border-right:1px solid var(--line-soft);}
+  .spec:last-child{border-right:none;}
+  .spec .k{font-family:var(--mono); font-size:9px; color:var(--muted); text-transform:uppercase; letter-spacing:.1em;}
+  .spec .v{font-family:var(--mono); font-size:15px; color:var(--cyan); font-weight:700; margin-top:3px;}
+  .eff-strip{display:grid; grid-template-columns:repeat(2,1fr); gap:0; border-top:1px solid var(--line-soft); background:#0E1319;}
+  .eff{padding:10px 6px; text-align:center; border-right:1px solid var(--line-soft);}
+  .eff:last-child{border-right:none;}
+  .eff .k{font-family:var(--mono); font-size:9px; color:var(--muted); text-transform:uppercase; letter-spacing:.1em;}
+  .eff .v{font-family:var(--mono); font-size:14px; color:var(--green); font-weight:700; margin-top:3px;}
+  .seat-plan{padding:14px;}
+  .seat-plan .title{font-family:var(--mono); font-size:10.5px; letter-spacing:.14em; color:var(--muted); text-transform:uppercase; margin-bottom:12px;}
+  .gauge-row{margin-bottom:14px;}
+  .gauge-row:last-child{margin-bottom:0;}
+  .gauge-label{display:flex; justify-content:space-between; font-size:13px; margin-bottom:6px;}
+  .gauge-label .cls{font-weight:700; letter-spacing:.03em;}
+  .gauge-label .cls.y{color:#7FD8A0;} .gauge-label .cls.j{color:#78B7FF;} .gauge-label .cls.f{color:#E6A6FF;}
+  .gauge-label .nums{font-family:var(--mono); color:var(--muted); font-size:12px;}
+  .gauge-label .nums b{color:var(--text);}
+  .gauge-track{height:14px; background:#0D1117; border:1px solid var(--line); border-radius:7px; overflow:hidden; position:relative;}
+  .gauge-fill{height:100%; border-radius:6px 0 0 6px;}
+  .gauge-fill.y{background:linear-gradient(90deg,#3E9C63,#7FD8A0);}
+  .gauge-fill.j{background:linear-gradient(90deg,#2E6FCB,#78B7FF);}
+  .gauge-fill.f{background:linear-gradient(90deg,#9A4FCF,#E6A6FF);}
+  .note{font-size:12.5px; color:var(--muted); line-height:1.5; padding:12px 14px; border-top:1px solid var(--line-soft); background:#0F131A;}
+  .note b{color:var(--text);}
+  .note.warn{color:#FFD9A0; border-top-color:#3A2A10;}
+  .note.warn b{color:var(--amber);}
+  .fleet-note{display:flex; gap:10px; align-items:center; padding:12px 14px; border-top:1px solid var(--line-soft); background:#0F131A;}
+  .fleet-note .big{font-family:var(--mono); font-size:26px; font-weight:800; color:var(--amber);}
+  .fleet-note .txt{font-size:12.5px; color:var(--muted); line-height:1.4;}
+  .fleet-note .txt b{color:var(--text);}
+  .foot{text-align:center; color:var(--muted); font-family:var(--mono); font-size:10.5px; letter-spacing:.1em; padding:20px 0 4px;}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="eyebrow"><span class="dot"></span> FLIGHT COMPUTER &middot; ROUTE CONFIGURATOR</div>
+  <h1>AM4 Route Planner <span>/ Steam</span></h1>
+</div>
+
+<div class="wrap">
+
+  <div class="panel">
+    <div class="panel-head"><span class="tag">Route Data</span><span class="num">01</span></div>
+    <div class="panel-body">
+      <label class="field">
+        <div class="field-label">Direct distance <b id="distEcho">&mdash; km</b></div>
+        <input type="number" id="distance" placeholder="e.g. 6200" min="1" step="1" inputmode="numeric">
+      </label>
+      <div class="field-label" style="margin-bottom:8px;">Daily route demand</div>
+      <div class="grid3">
+        <div><div class="class-chip y">ECONOMY &middot; Y</div><input type="number" id="demY" placeholder="0" min="0" step="1" inputmode="numeric"></div>
+        <div><div class="class-chip j">BUSINESS &middot; J</div><input type="number" id="demJ" placeholder="0" min="0" step="1" inputmode="numeric"></div>
+        <div><div class="class-chip f">FIRST &middot; F</div><input type="number" id="demF" placeholder="0" min="0" step="1" inputmode="numeric"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head"><span class="tag">Game Settings</span><span class="num">02</span></div>
+    <div class="panel-body">
+      <label class="field">
+        <div class="field-label">Game mode</div>
+        <div class="toggle-row">
+          <div class="toggle-btn active" data-mode="easy" id="btnEasy">Easy<small>No runway limit, +speed</small></div>
+          <div class="toggle-btn" data-mode="realism" id="btnRealism">Realism<small>Runway & fuel matter</small></div>
+        </div>
+      </label>
+      <label class="field">
+        <div class="field-label">Airline reputation <span></span></div>
+        <div class="rep-row">
+          <input type="range" id="reputation" min="10" max="100" value="90" step="1">
+          <div class="rep-val" id="repVal">90%</div>
+        </div>
+      </label>
+    </div>
+  </div>
+
+  <button class="btn-primary" id="calcBtn">Plan this route</button>
+
+  <div id="results">
+    <div class="section-title">Top 3 aircraft for this route</div>
+    <div id="resultsList"></div>
+  </div>
+
+  <div class="foot">AM4 STEAM &middot; 310 AIRCRAFT &middot; UNOFFICIAL FAN TOOL</div>
+</div>
+
+<script>
+const FLEET = [{"id": 1, "name": "B747-400", "mfr": "Boeing", "speed": 982.3, "fuel": 22.89, "co2": 0.18, "cost": 92136845, "cap": 416, "rwy": 10250, "range": 14500}, {"id": 2, "name": "A380-800", "mfr": "Airbus", "speed": 1048.95, "fuel": 22.26, "co2": 0.16, "cost": 215629503, "cap": 600, "rwy": 9680, "range": 14500}, {"id": 3, "name": "B737-800", "mfr": "Boeing", "speed": 725.4, "fuel": 9.4, "co2": 0.12, "cost": 4407858, "cap": 184, "rwy": 7550, "range": 7000}, {"id": 4, "name": "A319-200", "mfr": "Airbus", "speed": 834.6, "fuel": 8.4, "co2": 0.1, "cost": 5093525, "cap": 117, "rwy": 6850, "range": 7000}, {"id": 5, "name": "A320-200", "mfr": "Airbus", "speed": 880.61, "fuel": 11.55, "co2": 0.14, "cost": 6770196, "cap": 164, "rwy": 6500, "range": 5700}, {"id": 6, "name": "MD80", "mfr": "McDonnell Douglas", "speed": 867.77, "fuel": 17.44, "co2": 0.2, "cost": 2161616, "cap": 130, "rwy": 2000, "range": 6000}, {"id": 7, "name": "A330-300", "mfr": "Airbus", "speed": 958.1, "fuel": 19.26, "co2": 0.22, "cost": 43330073, "cap": 335, "rwy": 9090, "range": 10000}, {"id": 8, "name": "A340-300", "mfr": "Airbus", "speed": 1003.52, "fuel": 21.4, "co2": 0.25, "cost": 55469568, "cap": 335, "rwy": 10200, "range": 14000}, {"id": 9, "name": "CRJ 200", "mfr": "Bombardier", "speed": 801.9, "fuel": 6.72, "co2": 0.09, "cost": 621621, "cap": 50, "rwy": 2000, "range": 3500}, {"id": 10, "name": "BAe146", "mfr": "British Aerospace", "speed": 675.0, "fuel": 9.3, "co2": 0.12, "cost": 762450, "cap": 85, "rwy": 6500, "range": 2000}, {"id": 11, "name": "Challenger 300", "mfr": "Bombardier", "speed": 944.61, "fuel": 10.1, "co2": 0.12, "cost": 223915, "cap": 16, "rwy": 3500, "range": 3000}, {"id": 12, "name": "Cessna 172", "mfr": "Cessna", "speed": 221.48, "fuel": 3.76, "co2": 0.05, "cost": 51000, "cap": 3, "rwy": 2500, "range": 1000}, {"id": 13, "name": "B757-200", "mfr": "Boeing", "speed": 867.0, "fuel": 12.96, "co2": 0.15, "cost": 9723701, "cap": 200, "rwy": 7800, "range": 7222}, {"id": 15, "name": "B777-200LR", "mfr": "Boeing", "speed": 986.45, "fuel": 19.19, "co2": 0.24, "cost": 65912406, "cap": 300, "rwy": 11000, "range": 14500}, {"id": 16, "name": "A321-200", "mfr": "Airbus", "speed": 834.6, "fuel": 18.9, "co2": 0.15, "cost": 8154432, "cap": 220, "rwy": 7250, "range": 6000}, {"id": 17, "name": "B787-8", "mfr": "Boeing", "speed": 821.73, "fuel": 15.2, "co2": 0.2, "cost": 19411920, "cap": 250, "rwy": 9000, "range": 14500}, {"id": 18, "name": "Legacy 600", "mfr": "Embraer", "speed": 783.96, "fuel": 8.0, "co2": 0.1, "cost": 360159, "cap": 13, "rwy": 2000, "range": 6060}, {"id": 19, "name": "ERJ 190-100AR", "mfr": "Embraer", "speed": 870.35, "fuel": 10.1, "co2": 0.12, "cost": 2472381, "cap": 110, "rwy": 2000, "range": 4448}, {"id": 20, "name": "A340-600", "mfr": "Airbus", "speed": 870.72, "fuel": 20.68, "co2": 0.28, "cost": 69887329, "cap": 380, "rwy": 10200, "range": 14630}, {"id": 21, "name": "B767-200ER", "mfr": "Boeing", "speed": 995.17, "fuel": 16.32, "co2": 0.2, "cost": 14114834, "cap": 224, "rwy": 7800, "range": 12200}, {"id": 22, "name": "ATR 72-500", "mfr": "Aerospatiale", "speed": 552.63, "fuel": 11.44, "co2": 0.14, "cost": 365902, "cap": 64, "rwy": 6500, "range": 1650}, {"id": 23, "name": "ATR 42-500", "mfr": "Aerospatiale", "speed": 550.44, "fuel": 14.88, "co2": 0.2, "cost": 122750, "cap": 50, "rwy": 6500, "range": 1611}, {"id": 24, "name": "MD-11", "mfr": "McDonnell Douglas", "speed": 928.56, "fuel": 24.48, "co2": 0.3, "cost": 57269139, "cap": 410, "rwy": 2000, "range": 12655}, {"id": 25, "name": "DHC-8-Q400", "mfr": "Bombardier", "speed": 733.7, "fuel": 9.9, "co2": 0.11, "cost": 804752, "cap": 70, "rwy": 2000, "range": 2522}, {"id": 26, "name": "Superjet 100-95", "mfr": "Sukhoi", "speed": 839.45, "fuel": 9.63, "co2": 0.11, "cost": 1610270, "cap": 98, "rwy": 2000, "range": 2950}, {"id": 27, "name": "B727-200", "mfr": "Boeing", "speed": 972.06, "fuel": 15.15, "co2": 0.19, "cost": 4883110, "cap": 189, "rwy": 6450, "range": 4450}, {"id": 28, "name": "A350-900", "mfr": "Airbus", "speed": 859.95, "fuel": 15.98, "co2": 0.21, "cost": 70503048, "cap": 314, "rwy": 8760, "range": 14500}, {"id": 29, "name": "Tu-154", "mfr": "Tupolev", "speed": 893.0, "fuel": 14.88, "co2": 0.2, "cost": 5107721, "cap": 180, "rwy": 2000, "range": 5280}, {"id": 30, "name": "L-1011-200", "mfr": "Lockheed", "speed": 837.9, "fuel": 17.28, "co2": 0.22, "cost": 24777200, "cap": 263, "rwy": 2000, "range": 7420}, {"id": 31, "name": "B777-300ER", "mfr": "Boeing", "speed": 1035.5, "fuel": 19.19, "co2": 0.24, "cost": 68243786, "cap": 350, "rwy": 11000, "range": 14685}, {"id": 32, "name": "B757-300", "mfr": "Boeing", "speed": 867.0, "fuel": 18.36, "co2": 0.21, "cost": 7002640, "cap": 243, "rwy": 7800, "range": 6421}, {"id": 33, "name": "A318-100", "mfr": "Airbus", "speed": 834.6, "fuel": 8.4, "co2": 0.1, "cost": 4380431, "cap": 117, "rwy": 6500, "range": 6020}, {"id": 34, "name": "B737-100", "mfr": "Boeing", "speed": 795.6, "fuel": 12.12, "co2": 0.15, "cost": 1514699, "cap": 118, "rwy": 7550, "range": 3440}, {"id": 35, "name": "B747-8", "mfr": "Boeing", "speed": 1096.68, "fuel": 21.84, "co2": 0.26, "cost": 121097727, "cap": 467, "rwy": 10250, "range": 14815}, {"id": 36, "name": "B767-300ER", "mfr": "Boeing", "speed": 936.1, "fuel": 20.2, "co2": 0.25, "cost": 33435451, "cap": 269, "rwy": 7800, "range": 11065}, {"id": 37, "name": "B767-400ER", "mfr": "Boeing", "speed": 927.59, "fuel": 21.42, "co2": 0.26, "cost": 33694208, "cap": 304, "rwy": 7800, "range": 10415}, {"id": 38, "name": "A330-200", "mfr": "Airbus", "speed": 958.1, "fuel": 18.19, "co2": 0.21, "cost": 43631874, "cap": 253, "rwy": 9090, "range": 12500}, {"id": 39, "name": "A340-200", "mfr": "Airbus", "speed": 949.76, "fuel": 18.18, "co2": 0.22, "cost": 15688189, "cap": 239, "rwy": 9810, "range": 14800}, {"id": 40, "name": "A340-500", "mfr": "Airbus", "speed": 861.65, "fuel": 17.1, "co2": 0.24, "cost": 66262163, "cap": 313, "rwy": 10200, "range": 14500}, {"id": 41, "name": "B737-700", "mfr": "Boeing", "speed": 761.76, "fuel": 10.45, "co2": 0.14, "cost": 4085576, "cap": 149, "rwy": 7550, "range": 6230}, {"id": 42, "name": "B737-700ER", "mfr": "Boeing", "speed": 770.04, "fuel": 10.78, "co2": 0.14, "cost": 5656525, "cap": 126, "rwy": 7550, "range": 10200}, {"id": 43, "name": "B737-700C", "mfr": "Boeing", "speed": 831.23, "fuel": 11.11, "co2": 0.14, "cost": 3118288, "cap": 120, "rwy": 7550, "range": 5940}, {"id": 44, "name": "B737-400", "mfr": "Boeing", "speed": 733.2, "fuel": 14.0, "co2": 0.18, "cost": 3282313, "cap": 159, "rwy": 7550, "range": 4010}, {"id": 45, "name": "B737-500", "mfr": "Boeing", "speed": 717.6, "fuel": 11.7, "co2": 0.16, "cost": 1856353, "cap": 123, "rwy": 7550, "range": 4449}, {"id": 46, "name": "B737-600", "mfr": "Boeing", "speed": 761.76, "fuel": 11.4, "co2": 0.15, "cost": 2460985, "cap": 110, "rwy": 7550, "range": 5648}, {"id": 47, "name": "A300B2-200", "mfr": "Airbus", "speed": 863.94, "fuel": 19.08, "co2": 0.22, "cost": 11605297, "cap": 269, "rwy": 7625, "range": 3430}, {"id": 48, "name": "B737-900ER", "mfr": "Boeing", "speed": 831.23, "fuel": 11.11, "co2": 0.14, "cost": 9225912, "cap": 215, "rwy": 7550, "range": 5925}, {"id": 49, "name": "A300B4-200", "mfr": "Airbus", "speed": 863.94, "fuel": 19.08, "co2": 0.22, "cost": 21315852, "cap": 269, "rwy": 7625, "range": 6300}, {"id": 50, "name": "B737-900", "mfr": "Boeing", "speed": 836.28, "fuel": 10.1, "co2": 0.12, "cost": 5535200, "cap": 177, "rwy": 7550, "range": 3815}, {"id": 51, "name": "A300-600", "mfr": "Airbus", "speed": 980.0, "fuel": 17.17, "co2": 0.21, "cost": 24683135, "cap": 267, "rwy": 7625, "range": 6670}, {"id": 52, "name": "A300-600R", "mfr": "Airbus", "speed": 962.5, "fuel": 18.02, "co2": 0.21, "cost": 27773153, "cap": 267, "rwy": 7625, "range": 7505}, {"id": 53, "name": "A310-200", "mfr": "Airbus", "speed": 935.0, "fuel": 17.28, "co2": 0.2, "cost": 27466560, "cap": 280, "rwy": 7000, "range": 6800}, {"id": 55, "name": "A310-300", "mfr": "Airbus", "speed": 935.0, "fuel": 17.28, "co2": 0.2, "cost": 38776320, "cap": 280, "rwy": 6000, "range": 9600}, {"id": 56, "name": "Il-114-100", "mfr": "Ilyushin", "speed": 465.0, "fuel": 9.6, "co2": 0.12, "cost": 382720, "cap": 64, "rwy": 2000, "range": 2000}, {"id": 58, "name": "A350-800", "mfr": "Airbus", "speed": 859.95, "fuel": 15.98, "co2": 0.21, "cost": 62240270, "cap": 270, "rwy": 8760, "range": 14500}, {"id": 59, "name": "A350-900R", "mfr": "Airbus", "speed": 859.95, "fuel": 15.98, "co2": 0.21, "cost": 82723576, "cap": 314, "rwy": 8760, "range": 14500}, {"id": 60, "name": "A350-1000", "mfr": "Airbus", "speed": 859.95, "fuel": 15.98, "co2": 0.21, "cost": 77538384, "cap": 350, "rwy": 8760, "range": 14800}, {"id": 61, "name": "B747-100", "mfr": "Boeing", "speed": 937.65, "fuel": 23.32, "co2": 0.28, "cost": 44393752, "cap": 366, "rwy": 10250, "range": 9800}, {"id": 62, "name": "B747-200B", "mfr": "Boeing", "speed": 839.42, "fuel": 21.34, "co2": 0.28, "cost": 57530678, "cap": 366, "rwy": 10250, "range": 12700}, {"id": 63, "name": "B747-300", "mfr": "Boeing", "speed": 973.37, "fuel": 22.66, "co2": 0.28, "cost": 63231515, "cap": 412, "rwy": 10250, "range": 12400}, {"id": 64, "name": "B747-400ER", "mfr": "Boeing", "speed": 866.21, "fuel": 20.16, "co2": 0.26, "cost": 97556659, "cap": 416, "rwy": 10250, "range": 16500}, {"id": 66, "name": "787-3", "mfr": "Boeing", "speed": 821.73, "fuel": 15.2, "co2": 0.2, "cost": 28573835, "cap": 330, "rwy": 9000, "range": 5650}, {"id": 67, "name": "B787-9", "mfr": "Boeing", "speed": 821.73, "fuel": 15.2, "co2": 0.2, "cost": 69997851, "cap": 290, "rwy": 9000, "range": 14500}, {"id": 68, "name": "B747-400C", "mfr": "Boeing", "speed": 1010.1, "fuel": 22.05, "co2": 0.26, "cost": 72722924, "cap": 410, "rwy": 10250, "range": 13360}, {"id": 69, "name": "B747-400D", "mfr": "Boeing", "speed": 1010.1, "fuel": 23.98, "co2": 0.28, "cost": 80125136, "cap": 568, "rwy": 10250, "range": 2905}, {"id": 71, "name": "B767-200", "mfr": "Boeing", "speed": 1013.43, "fuel": 18.19, "co2": 0.21, "cost": 7882711, "cap": 224, "rwy": 7800, "range": 7300}, {"id": 72, "name": "B767-300", "mfr": "Boeing", "speed": 944.61, "fuel": 20.33, "co2": 0.24, "cost": 23356202, "cap": 269, "rwy": 7800, "range": 7300}, {"id": 73, "name": "B777-200", "mfr": "Boeing", "speed": 950.25, "fuel": 18.54, "co2": 0.22, "cost": 60803647, "cap": 400, "rwy": 9000, "range": 9695}, {"id": 74, "name": "B777-200ER", "mfr": "Boeing", "speed": 1013.6, "fuel": 19.19, "co2": 0.24, "cost": 84172921, "cap": 400, "rwy": 11000, "range": 14260}, {"id": 75, "name": "B777-300", "mfr": "Boeing", "speed": 877.85, "fuel": 17.67, "co2": 0.24, "cost": 89987157, "cap": 451, "rwy": 9000, "range": 11135}, {"id": 76, "name": "B777-300LR", "mfr": "Boeing", "speed": 1026.0, "fuel": 21.63, "co2": 0.26, "cost": 131844032, "cap": 451, "rwy": 11000, "range": 14500}, {"id": 85, "name": "An-10", "mfr": "Antonov", "speed": 727.6, "fuel": 14.98, "co2": 0.18, "cost": 1104705, "cap": 100, "rwy": 6500, "range": 4075}, {"id": 86, "name": "An-10A", "mfr": "Antonov", "speed": 727.6, "fuel": 14.98, "co2": 0.18, "cost": 1215176, "cap": 110, "rwy": 6500, "range": 4075}, {"id": 87, "name": "An-12", "mfr": "Antonov", "speed": 663.3, "fuel": 13.02, "co2": 0.18, "cost": 1192364, "cap": 124, "rwy": 6500, "range": 3600}, {"id": 89, "name": "ARJ21-700", "mfr": "COMAC", "speed": 929.62, "fuel": 9.27, "co2": 0.11, "cost": 1028514, "cap": 78, "rwy": 7500, "range": 2200}, {"id": 90, "name": "ARJ21-900", "mfr": "COMAC", "speed": 929.62, "fuel": 10.3, "co2": 0.12, "cost": 1130706, "cap": 98, "rwy": 7900, "range": 2200}, {"id": 91, "name": "ARJ21-700ER", "mfr": "COMAC", "speed": 929.62, "fuel": 10.3, "co2": 0.12, "cost": 1513551, "cap": 78, "rwy": 7800, "range": 3700}, {"id": 92, "name": "Beechcraft 1900D", "mfr": "Beechcraft", "speed": 470.4, "fuel": 13.65, "co2": 0.19, "cost": 111024, "cap": 19, "rwy": 4500, "range": 2776}, {"id": 93, "name": "Beechcraft 1900C", "mfr": "Beechcraft", "speed": 621.3, "fuel": 16.96, "co2": 0.2, "cost": 323000, "cap": 19, "rwy": 4500, "range": 2500}, {"id": 94, "name": "Beechcraft 1900", "mfr": "Beechcraft", "speed": 499.95, "fuel": 9.36, "co2": 0.11, "cost": 119896, "cap": 19, "rwy": 4500, "range": 2907}, {"id": 95, "name": "Citation X", "mfr": "Cessna", "speed": 947.43, "fuel": 7.68, "co2": 0.1, "cost": 378968, "cap": 12, "rwy": 4000, "range": 6020}, {"id": 96, "name": "Jetstream 31", "mfr": "British Aerospace", "speed": 404.7, "fuel": 16.83, "co2": 0.21, "cost": 323000, "cap": 19, "rwy": 2000, "range": 1260}, {"id": 97, "name": "Jetstream 41", "mfr": "British Aerospace", "speed": 540.54, "fuel": 14.4, "co2": 0.2, "cost": 510000, "cap": 30, "rwy": 2000, "range": 1433}, {"id": 99, "name": "L-1329 JetStar", "mfr": "Lockheed", "speed": 956.8, "fuel": 9.09, "co2": 0.11, "cost": 132130, "cap": 10, "rwy": 2000, "range": 4585}, {"id": 100, "name": "L-1049G Super Constellation", "mfr": "Lockheed", "speed": 596.23, "fuel": 25.2, "co2": 0.3, "cost": 1802354, "cap": 95, "rwy": 2000, "range": 8700}, {"id": 101, "name": "L-188 Electra", "mfr": "Lockheed", "speed": 593.32, "fuel": 12.48, "co2": 0.16, "cost": 1242421, "cap": 127, "rwy": 2000, "range": 3450}, {"id": 102, "name": "Learjet 25B", "mfr": "Bombardier", "speed": 955.93, "fuel": 7.42, "co2": 0.09, "cost": 137633, "cap": 8, "rwy": 2000, "range": 2684}, {"id": 103, "name": "Fokker 70", "mfr": "Fokker", "speed": 817.3, "fuel": 9.45, "co2": 0.11, "cost": 725120, "cap": 70, "rwy": 2000, "range": 2040}, {"id": 104, "name": "Fokker 70A", "mfr": "Fokker", "speed": 817.3, "fuel": 9.45, "co2": 0.11, "cost": 828709, "cap": 80, "rwy": 2000, "range": 2040}, {"id": 105, "name": "Fokker 50", "mfr": "Fokker", "speed": 623.7, "fuel": 6.79, "co2": 0.09, "cost": 718458, "cap": 58, "rwy": 2000, "range": 2055}, {"id": 106, "name": "Saab 2000", "mfr": "Saab", "speed": 736.56, "fuel": 6.42, "co2": 0.08, "cost": 1033701, "cap": 58, "rwy": 2000, "range": 2185}, {"id": 107, "name": "B737-200", "mfr": "Boeing", "speed": 957.6, "fuel": 13.08, "co2": 0.15, "cost": 2217362, "cap": 130, "rwy": 7550, "range": 4170}, {"id": 108, "name": "B737-300", "mfr": "Boeing", "speed": 795.15, "fuel": 12.0, "co2": 0.15, "cost": 2464401, "cap": 128, "rwy": 7550, "range": 4707}, {"id": 109, "name": "DC-10-10", "mfr": "McDonnell Douglas", "speed": 1007.88, "fuel": 20.33, "co2": 0.24, "cost": 6806411, "cap": 250, "rwy": 2000, "range": 6436}, {"id": 110, "name": "DC-10-15", "mfr": "McDonnell Douglas", "speed": 853.52, "fuel": 16.74, "co2": 0.22, "cost": 24540516, "cap": 260, "rwy": 2000, "range": 7000}, {"id": 111, "name": "DC-10-30", "mfr": "McDonnell Douglas", "speed": 871.68, "fuel": 19.4, "co2": 0.25, "cost": 36409376, "cap": 320, "rwy": 2000, "range": 9493}, {"id": 112, "name": "DC-10-40", "mfr": "McDonnell Douglas", "speed": 971.56, "fuel": 21.2, "co2": 0.25, "cost": 46926501, "cap": 360, "rwy": 2000, "range": 9322}, {"id": 113, "name": "DHC-8-100", "mfr": "Bombardier", "speed": 505.0, "fuel": 16.96, "co2": 0.2, "cost": 127710, "cap": 37, "rwy": 2000, "range": 1889}, {"id": 114, "name": "DHC-8-Q200", "mfr": "Bombardier", "speed": 585.33, "fuel": 17.51, "co2": 0.21, "cost": 124381, "cap": 37, "rwy": 2000, "range": 1713}, {"id": 115, "name": "DHC-8-Q300", "mfr": "Bombardier", "speed": 512.16, "fuel": 13.86, "co2": 0.18, "cost": 180374, "cap": 50, "rwy": 2000, "range": 1558}, {"id": 116, "name": "CRJ 200LR", "mfr": "Bombardier", "speed": 801.9, "fuel": 6.72, "co2": 0.09, "cost": 659451, "cap": 50, "rwy": 2000, "range": 3713}, {"id": 117, "name": "CRJ 100", "mfr": "Bombardier", "speed": 839.95, "fuel": 7.56, "co2": 0.09, "cost": 416025, "cap": 50, "rwy": 4500, "range": 2417}, {"id": 118, "name": "CRJ 100ER", "mfr": "Bombardier", "speed": 839.95, "fuel": 7.56, "co2": 0.09, "cost": 526012, "cap": 50, "rwy": 4500, "range": 3056}, {"id": 119, "name": "CRJ 100LR", "mfr": "Bombardier", "speed": 839.95, "fuel": 7.56, "co2": 0.09, "cost": 638581, "cap": 50, "rwy": 2000, "range": 3710}, {"id": 120, "name": "EMB 120", "mfr": "Embraer", "speed": 574.08, "fuel": 14.98, "co2": 0.18, "cost": 134440, "cap": 30, "rwy": 2000, "range": 1481}, {"id": 124, "name": "EMB 121 Xingu I", "mfr": "Embraer", "speed": 328.5, "fuel": 7.76, "co2": 0.1, "cost": 85000, "cap": 5, "rwy": 2000, "range": 2352}, {"id": 126, "name": "ERJ 135ER", "mfr": "Embraer", "speed": 910.2, "fuel": 9.54, "co2": 0.11, "cost": 352585, "cap": 37, "rwy": 2000, "range": 2650}, {"id": 127, "name": "ERJ 135LR", "mfr": "Embraer", "speed": 910.2, "fuel": 7.42, "co2": 0.09, "cost": 417514, "cap": 37, "rwy": 2000, "range": 3138}, {"id": 128, "name": "ERJ 140LR", "mfr": "Embraer", "speed": 910.2, "fuel": 7.42, "co2": 0.09, "cost": 477675, "cap": 44, "rwy": 2000, "range": 3019}, {"id": 129, "name": "ERJ 145ER", "mfr": "Embraer", "speed": 866.25, "fuel": 7.35, "co2": 0.09, "cost": 442288, "cap": 50, "rwy": 2000, "range": 2445}, {"id": 130, "name": "ERJ 145LR", "mfr": "Embraer", "speed": 882.75, "fuel": 7.14, "co2": 0.09, "cost": 519169, "cap": 50, "rwy": 2000, "range": 2870}, {"id": 131, "name": "ERJ 145XR", "mfr": "Embraer", "speed": 909.06, "fuel": 5.15, "co2": 0.06, "cost": 1129212, "cap": 50, "rwy": 2000, "range": 3705}, {"id": 132, "name": "ERJ 170-100", "mfr": "Embraer", "speed": 890.95, "fuel": 8.48, "co2": 0.1, "cost": 1839550, "cap": 80, "rwy": 2000, "range": 3334}, {"id": 133, "name": "ERJ 170-100LR", "mfr": "Embraer", "speed": 890.95, "fuel": 8.48, "co2": 0.1, "cost": 2145774, "cap": 80, "rwy": 2000, "range": 3889}, {"id": 134, "name": "ERJ 170-100AR", "mfr": "Embraer", "speed": 890.95, "fuel": 7.42, "co2": 0.09, "cost": 2512492, "cap": 78, "rwy": 2000, "range": 3892}, {"id": 135, "name": "ERJ 170-200", "mfr": "Embraer", "speed": 890.95, "fuel": 9.54, "co2": 0.11, "cost": 1734433, "cap": 88, "rwy": 2000, "range": 3334}, {"id": 136, "name": "ERJ 170-200LR", "mfr": "Embraer", "speed": 890.95, "fuel": 9.54, "co2": 0.11, "cost": 2023158, "cap": 88, "rwy": 2000, "range": 3889}, {"id": 137, "name": "ERJ 170-200AR", "mfr": "Embraer", "speed": 890.95, "fuel": 8.48, "co2": 0.1, "cost": 2172603, "cap": 85, "rwy": 2000, "range": 3706}, {"id": 138, "name": "ERJ 190-100", "mfr": "Embraer", "speed": 870.35, "fuel": 10.1, "co2": 0.12, "cost": 1853174, "cap": 110, "rwy": 2000, "range": 3334}, {"id": 139, "name": "ERJ 190-100LR", "mfr": "Embraer", "speed": 870.35, "fuel": 10.1, "co2": 0.12, "cost": 2367883, "cap": 110, "rwy": 2000, "range": 4260}, {"id": 140, "name": "ERJ 190-200", "mfr": "Embraer", "speed": 870.35, "fuel": 10.1, "co2": 0.12, "cost": 1598528, "cap": 122, "rwy": 2000, "range": 2593}, {"id": 141, "name": "ERJ 190-200LR", "mfr": "Embraer", "speed": 870.35, "fuel": 10.1, "co2": 0.12, "cost": 2055338, "cap": 122, "rwy": 2000, "range": 3334}, {"id": 142, "name": "ERJ 190-200AR", "mfr": "Embraer", "speed": 870.35, "fuel": 9.09, "co2": 0.11, "cost": 2825347, "cap": 120, "rwy": 2000, "range": 4077}, {"id": 143, "name": "Lineage 1000", "mfr": "Embraer", "speed": 923.52, "fuel": 10.9, "co2": 0.12, "cost": 385854, "cap": 19, "rwy": 2000, "range": 8344}, {"id": 144, "name": "Legacy 500", "mfr": "Embraer", "speed": 836.55, "fuel": 7.6, "co2": 0.1, "cost": 128115, "cap": 8, "rwy": 2000, "range": 5186}, {"id": 145, "name": "Legacy 450", "mfr": "Embraer", "speed": 836.55, "fuel": 7.6, "co2": 0.1, "cost": 110501, "cap": 7, "rwy": 2000, "range": 4260}, {"id": 146, "name": "Phenom 100", "mfr": "Embraer", "speed": 707.56, "fuel": 7.2, "co2": 0.1, "cost": 68000, "cap": 4, "rwy": 2000, "range": 2182}, {"id": 147, "name": "Phenom 300", "mfr": "Embraer", "speed": 850.68, "fuel": 8.72, "co2": 0.1, "cost": 102000, "cap": 6, "rwy": 2000, "range": 3334}, {"id": 148, "name": "Challenger 600", "mfr": "Bombardier", "speed": 863.3, "fuel": 6.3, "co2": 0.09, "cost": 439374, "cap": 19, "rwy": 3500, "range": 5925}, {"id": 149, "name": "Challenger 601", "mfr": "Bombardier", "speed": 944.61, "fuel": 6.06, "co2": 0.08, "cost": 552716, "cap": 19, "rwy": 3500, "range": 6236}, {"id": 150, "name": "Challenger 604", "mfr": "Bombardier", "speed": 799.94, "fuel": 4.6, "co2": 0.06, "cost": 1143957, "cap": 19, "rwy": 3780, "range": 9680}, {"id": 151, "name": "Challenger 605", "mfr": "Bombardier", "speed": 799.0, "fuel": 4.6, "co2": 0.06, "cost": 558459, "cap": 12, "rwy": 3780, "range": 7491}, {"id": 152, "name": "CRJ 700", "mfr": "Bombardier", "speed": 793.8, "fuel": 8.82, "co2": 0.11, "cost": 1174846, "cap": 68, "rwy": 2000, "range": 3121}, {"id": 153, "name": "CRJ 700ER", "mfr": "Bombardier", "speed": 793.8, "fuel": 8.82, "co2": 0.11, "cost": 1383766, "cap": 68, "rwy": 2000, "range": 3676}, {"id": 154, "name": "CRJ 701", "mfr": "Bombardier", "speed": 878.74, "fuel": 9.36, "co2": 0.11, "cost": 1052956, "cap": 70, "rwy": 2000, "range": 2655}, {"id": 155, "name": "CRJ 701ER", "mfr": "Bombardier", "speed": 878.74, "fuel": 9.36, "co2": 0.11, "cost": 1271479, "cap": 70, "rwy": 2000, "range": 3206}, {"id": 156, "name": "CRJ 701LR", "mfr": "Bombardier", "speed": 878.74, "fuel": 9.36, "co2": 0.11, "cost": 1470569, "cap": 70, "rwy": 2000, "range": 3708}, {"id": 157, "name": "CRJ 702", "mfr": "Bombardier", "speed": 858.6, "fuel": 9.36, "co2": 0.11, "cost": 1347617, "cap": 78, "rwy": 2000, "range": 3121}, {"id": 158, "name": "CRJ 705", "mfr": "Bombardier", "speed": 878.74, "fuel": 9.36, "co2": 0.11, "cost": 1352951, "cap": 75, "rwy": 2000, "range": 3184}, {"id": 159, "name": "CRJ 705ER", "mfr": "Bombardier", "speed": 878.74, "fuel": 9.36, "co2": 0.11, "cost": 1544590, "cap": 75, "rwy": 2000, "range": 3635}, {"id": 160, "name": "CRJ 705LR", "mfr": "Bombardier", "speed": 878.74, "fuel": 9.36, "co2": 0.11, "cost": 1573060, "cap": 75, "rwy": 2000, "range": 3702}, {"id": 161, "name": "CRJ 900", "mfr": "Bombardier", "speed": 836.95, "fuel": 8.19, "co2": 0.11, "cost": 1530636, "cap": 86, "rwy": 2000, "range": 2956}, {"id": 162, "name": "CRJ 900ER", "mfr": "Bombardier", "speed": 807.5, "fuel": 8.19, "co2": 0.11, "cost": 1823606, "cap": 90, "rwy": 2000, "range": 3488}, {"id": 163, "name": "CRJ 900LR", "mfr": "Bombardier", "speed": 807.5, "fuel": 8.19, "co2": 0.11, "cost": 2092337, "cap": 90, "rwy": 2000, "range": 4002}, {"id": 164, "name": "CRJ 900NG", "mfr": "Bombardier", "speed": 837.9, "fuel": 7.28, "co2": 0.1, "cost": 1498256, "cap": 88, "rwy": 2000, "range": 2421}, {"id": 165, "name": "CRJ 700NG", "mfr": "Bombardier", "speed": 840.0, "fuel": 7.92, "co2": 0.1, "cost": 1335683, "cap": 70, "rwy": 2000, "range": 2735}, {"id": 166, "name": "CRJ 1000", "mfr": "Bombardier", "speed": 876.62, "fuel": 8.32, "co2": 0.1, "cost": 1819929, "cap": 100, "rwy": 5499, "range": 2760}, {"id": 167, "name": "ATR 42-300", "mfr": "Aerospatiale", "speed": 524.3, "fuel": 19.08, "co2": 0.22, "cost": 714000, "cap": 42, "rwy": 6500, "range": 1945}, {"id": 168, "name": "ATR 42-320", "mfr": "Aerospatiale", "speed": 483.06, "fuel": 9.9, "co2": 0.14, "cost": 122121, "cap": 46, "rwy": 6500, "range": 1945}, {"id": 169, "name": "ATR 42-400", "mfr": "Aerospatiale", "speed": 556.4, "fuel": 16.96, "co2": 0.2, "cost": 133060, "cap": 48, "rwy": 6500, "range": 1945}, {"id": 170, "name": "ATR 42-600", "mfr": "Aerospatiale", "speed": 621.3, "fuel": 16.05, "co2": 0.19, "cost": 208303, "cap": 50, "rwy": 6500, "range": 2000}, {"id": 171, "name": "ATR 72-200", "mfr": "Aerospatiale", "speed": 455.9, "fuel": 9.3, "co2": 0.12, "cost": 494675, "cap": 64, "rwy": 6500, "range": 2665}, {"id": 172, "name": "ATR 72-210", "mfr": "Aerospatiale", "speed": 485.1, "fuel": 9.1, "co2": 0.12, "cost": 513873, "cap": 62, "rwy": 6500, "range": 2800}, {"id": 173, "name": "ATR 72-600", "mfr": "Aerospatiale", "speed": 612.58, "fuel": 8.56, "co2": 0.1, "cost": 928466, "cap": 74, "rwy": 6500, "range": 2800}, {"id": 177, "name": "CL-44D", "mfr": "Bombardier", "speed": 710.6, "fuel": 13.13, "co2": 0.16, "cost": 3613052, "cap": 160, "rwy": 8050, "range": 4855}, {"id": 178, "name": "DHC-7", "mfr": "Bombardier", "speed": 395.6, "fuel": 14.7, "co2": 0.19, "cost": 259197, "cap": 54, "rwy": 2000, "range": 1400}, {"id": 179, "name": "Saab 340", "mfr": "Saab", "speed": 424.97, "fuel": 13.65, "co2": 0.19, "cost": 109241, "cap": 37, "rwy": 2000, "range": 1730}, {"id": 180, "name": "Saab 90 Scandia", "mfr": "Saab", "speed": 477.0, "fuel": 9.27, "co2": 0.11, "cost": 113217, "cap": 32, "rwy": 2000, "range": 2510}, {"id": 181, "name": "Tu-134A", "mfr": "Tupolev", "speed": 799.0, "fuel": 11.0, "co2": 0.14, "cost": 686770, "cap": 76, "rwy": 2000, "range": 2000}, {"id": 182, "name": "Tu-334-100D", "mfr": "Tupolev", "speed": 828.2, "fuel": 9.72, "co2": 0.11, "cost": 2343641, "cap": 102, "rwy": 2000, "range": 4100}, {"id": 183, "name": "Tu-334-120D", "mfr": "Tupolev", "speed": 733.2, "fuel": 7.28, "co2": 0.1, "cost": 2600869, "cap": 102, "rwy": 2000, "range": 4100}, {"id": 184, "name": "Tu-334-200", "mfr": "Tupolev", "speed": 828.2, "fuel": 9.72, "co2": 0.11, "cost": 1553460, "cap": 126, "rwy": 2000, "range": 2200}, {"id": 185, "name": "Tu-334-220", "mfr": "Tupolev", "speed": 799.0, "fuel": 8.19, "co2": 0.11, "cost": 1610294, "cap": 126, "rwy": 2000, "range": 2200}, {"id": 186, "name": "Tu-334-100", "mfr": "Tupolev", "speed": 795.4, "fuel": 8.1, "co2": 0.11, "cost": 1800602, "cap": 102, "rwy": 2000, "range": 3150}, {"id": 187, "name": "Tu-154M", "mfr": "Tupolev", "speed": 893.0, "fuel": 13.02, "co2": 0.18, "cost": 4514400, "cap": 180, "rwy": 2000, "range": 4000}, {"id": 189, "name": "Tu-214", "mfr": "Tupolev", "speed": 729.0, "fuel": 10.78, "co2": 0.14, "cost": 6497956, "cap": 210, "rwy": 2000, "range": 4341}, {"id": 190, "name": "Tu-204-120", "mfr": "Tupolev", "speed": 834.3, "fuel": 11.44, "co2": 0.14, "cost": 6137208, "cap": 210, "rwy": 2000, "range": 4100}, {"id": 191, "name": "Tu-204-100", "mfr": "Tupolev", "speed": 729.0, "fuel": 10.78, "co2": 0.14, "cost": 6436584, "cap": 210, "rwy": 2000, "range": 4300}, {"id": 192, "name": "DC-1", "mfr": "McDonnell Douglas", "speed": 297.0, "fuel": 18.0, "co2": 0.22, "cost": 204000, "cap": 12, "rwy": 2000, "range": 1500}, {"id": 193, "name": "DC-2", "mfr": "McDonnell Douglas", "speed": 273.0, "fuel": 15.64, "co2": 0.21, "cost": 238000, "cap": 14, "rwy": 2000, "range": 1750}, {"id": 194, "name": "DC-3", "mfr": "McDonnell Douglas", "speed": 273.98, "fuel": 20.33, "co2": 0.24, "cost": 544000, "cap": 32, "rwy": 2000, "range": 1650}, {"id": 195, "name": "DC-4", "mfr": "McDonnell Douglas", "speed": 332.15, "fuel": 13.5, "co2": 0.19, "cost": 464718, "cap": 86, "rwy": 2000, "range": 4023}, {"id": 196, "name": "DC-5", "mfr": "McDonnell Douglas", "speed": 357.5, "fuel": 18.54, "co2": 0.22, "cost": 374000, "cap": 22, "rwy": 2000, "range": 2575}, {"id": 197, "name": "DC-6", "mfr": "McDonnell Douglas", "speed": 490.98, "fuel": 14.72, "co2": 0.2, "cost": 707147, "cap": 56, "rwy": 2000, "range": 7376}, {"id": 198, "name": "DC-6B", "mfr": "McDonnell Douglas", "speed": 567.84, "fuel": 17.44, "co2": 0.2, "cost": 854413, "cap": 102, "rwy": 2000, "range": 4835}, {"id": 199, "name": "DC-7", "mfr": "McDonnell Douglas", "speed": 575.7, "fuel": 17.12, "co2": 0.2, "cost": 1428866, "cap": 99, "rwy": 2000, "range": 7410}, {"id": 200, "name": "DC-7B", "mfr": "McDonnell Douglas", "speed": 609.9, "fuel": 17.28, "co2": 0.2, "cost": 1558217, "cap": 100, "rwy": 2000, "range": 8000}, {"id": 201, "name": "DC-7C", "mfr": "McDonnell Douglas", "speed": 560.55, "fuel": 17.12, "co2": 0.2, "cost": 1806145, "cap": 105, "rwy": 2000, "range": 9070}, {"id": 202, "name": "DC-8-10", "mfr": "McDonnell Douglas", "speed": 902.0, "fuel": 19.62, "co2": 0.22, "cost": 4812350, "cap": 160, "rwy": 2000, "range": 7410}, {"id": 203, "name": "DC-8-20", "mfr": "McDonnell Douglas", "speed": 876.72, "fuel": 18.18, "co2": 0.22, "cost": 5256539, "cap": 170, "rwy": 2000, "range": 7410}, {"id": 204, "name": "DC-8-40", "mfr": "McDonnell Douglas", "speed": 915.6, "fuel": 17.51, "co2": 0.21, "cost": 6669034, "cap": 176, "rwy": 2000, "range": 8230}, {"id": 205, "name": "DC-8-50", "mfr": "McDonnell Douglas", "speed": 843.84, "fuel": 16.49, "co2": 0.21, "cost": 9354363, "cap": 179, "rwy": 2000, "range": 11260}, {"id": 206, "name": "DC-8-61", "mfr": "McDonnell Douglas", "speed": 852.63, "fuel": 18.43, "co2": 0.24, "cost": 5189932, "cap": 210, "rwy": 2000, "range": 6035}, {"id": 207, "name": "DC-8-62", "mfr": "McDonnell Douglas", "speed": 855.54, "fuel": 18.43, "co2": 0.24, "cost": 8696462, "cap": 220, "rwy": 2000, "range": 9620}, {"id": 208, "name": "DC-8-63", "mfr": "McDonnell Douglas", "speed": 883.08, "fuel": 17.86, "co2": 0.24, "cost": 24540066, "cap": 259, "rwy": 2000, "range": 7600}, {"id": 209, "name": "DC-8-71", "mfr": "McDonnell Douglas", "speed": 807.5, "fuel": 17.67, "co2": 0.24, "cost": 5850306, "cap": 210, "rwy": 2000, "range": 7035}, {"id": 210, "name": "DC-8-72", "mfr": "McDonnell Douglas", "speed": 807.5, "fuel": 16.74, "co2": 0.22, "cost": 9830403, "cap": 220, "rwy": 2000, "range": 10620}, {"id": 211, "name": "DC-8-73", "mfr": "McDonnell Douglas", "speed": 807.5, "fuel": 16.74, "co2": 0.22, "cost": 28278818, "cap": 259, "rwy": 2000, "range": 8650}, {"id": 212, "name": "DC-9-10", "mfr": "McDonnell Douglas", "speed": 893.97, "fuel": 13.44, "co2": 0.18, "cost": 659657, "cap": 90, "rwy": 2000, "range": 2036}, {"id": 213, "name": "DC-9-21", "mfr": "McDonnell Douglas", "speed": 913.92, "fuel": 15.12, "co2": 0.18, "cost": 957060, "cap": 90, "rwy": 2000, "range": 2977}, {"id": 214, "name": "DC-9-30", "mfr": "McDonnell Douglas", "speed": 871.15, "fuel": 13.44, "co2": 0.18, "cost": 865651, "cap": 90, "rwy": 2000, "range": 2631}, {"id": 215, "name": "DC-9-40", "mfr": "McDonnell Douglas", "speed": 871.15, "fuel": 13.44, "co2": 0.18, "cost": 892301, "cap": 90, "rwy": 2000, "range": 2712}, {"id": 216, "name": "DC-9-50", "mfr": "McDonnell Douglas", "speed": 889.02, "fuel": 13.16, "co2": 0.18, "cost": 847715, "cap": 90, "rwy": 2000, "range": 2631}, {"id": 218, "name": "An-74VIP", "mfr": "Antonov", "speed": 539.4, "fuel": 7.68, "co2": 0.1, "cost": 100722, "cap": 12, "rwy": 6500, "range": 3300}, {"id": 219, "name": "An-74-200", "mfr": "Antonov", "speed": 539.4, "fuel": 10.56, "co2": 0.14, "cost": 134296, "cap": 16, "rwy": 4650, "range": 3300}, {"id": 220, "name": "An-74TK-100", "mfr": "Antonov", "speed": 539.4, "fuel": 7.68, "co2": 0.1, "cost": 661308, "cap": 52, "rwy": 5600, "range": 2750}, {"id": 221, "name": "An-74TK-300", "mfr": "Antonov", "speed": 582.0, "fuel": 5.7, "co2": 0.08, "cost": 1550016, "cap": 60, "rwy": 7500, "range": 3600}, {"id": 222, "name": "An-140", "mfr": "Antonov", "speed": 446.4, "fuel": 6.72, "co2": 0.09, "cost": 577938, "cap": 52, "rwy": 5500, "range": 2420}, {"id": 226, "name": "MD-11ER", "mfr": "McDonnell Douglas", "speed": 954.84, "fuel": 25.92, "co2": 0.3, "cost": 60676778, "cap": 410, "rwy": 2000, "range": 13408}, {"id": 227, "name": "MD-11C", "mfr": "McDonnell Douglas", "speed": 954.84, "fuel": 25.92, "co2": 0.3, "cost": 56273548, "cap": 410, "rwy": 2000, "range": 12435}, {"id": 228, "name": "MD-81", "mfr": "McDonnell Douglas", "speed": 819.11, "fuel": 17.44, "co2": 0.2, "cost": 2296357, "cap": 172, "rwy": 2000, "range": 2910}, {"id": 229, "name": "MD-88", "mfr": "McDonnell Douglas", "speed": 908.32, "fuel": 17.44, "co2": 0.2, "cost": 2998679, "cap": 172, "rwy": 2000, "range": 3800}, {"id": 230, "name": "MD-83", "mfr": "McDonnell Douglas", "speed": 746.12, "fuel": 14.88, "co2": 0.2, "cost": 3661545, "cap": 172, "rwy": 2000, "range": 4640}, {"id": 231, "name": "MD-87", "mfr": "McDonnell Douglas", "speed": 738.01, "fuel": 13.58, "co2": 0.18, "cost": 1995393, "cap": 139, "rwy": 2000, "range": 4440}, {"id": 232, "name": "MD-90-30", "mfr": "McDonnell Douglas", "speed": 909.44, "fuel": 17.44, "co2": 0.2, "cost": 3049783, "cap": 172, "rwy": 2000, "range": 3860}, {"id": 233, "name": "MD-90-30ER", "mfr": "McDonnell Douglas", "speed": 909.44, "fuel": 17.44, "co2": 0.2, "cost": 3495399, "cap": 172, "rwy": 2000, "range": 4424}, {"id": 234, "name": "MD-90-50", "mfr": "McDonnell Douglas", "speed": 909.44, "fuel": 17.44, "co2": 0.2, "cost": 4076912, "cap": 172, "rwy": 2000, "range": 5160}, {"id": 241, "name": "B737-200C", "mfr": "Boeing", "speed": 795.6, "fuel": 15.12, "co2": 0.18, "cost": 1580983, "cap": 110, "rwy": 7550, "range": 4622}, {"id": 242, "name": "B737-200Adv", "mfr": "Boeing", "speed": 873.6, "fuel": 14.17, "co2": 0.16, "cost": 1893733, "cap": 102, "rwy": 7550, "range": 5473}, {"id": 243, "name": "B707", "mfr": "Boeing", "speed": 1006.31, "fuel": 18.36, "co2": 0.22, "cost": 4169974, "cap": 144, "rwy": 6450, "range": 9913}, {"id": 244, "name": "B717-200", "mfr": "Boeing", "speed": 761.4, "fuel": 8.64, "co2": 0.11, "cost": 2238611, "cap": 134, "rwy": 6450, "range": 3815}, {"id": 245, "name": "SU-80GP", "mfr": "Sukhoi", "speed": 391.3, "fuel": 15.47, "co2": 0.21, "cost": 510000, "cap": 30, "rwy": 2000, "range": 1300}, {"id": 246, "name": "Il-14P", "mfr": "Ilyushin", "speed": 339.2, "fuel": 18.54, "co2": 0.22, "cost": 408000, "cap": 24, "rwy": 2000, "range": 1750}, {"id": 247, "name": "Il-14M", "mfr": "Ilyushin", "speed": 339.2, "fuel": 18.54, "co2": 0.22, "cost": 612000, "cap": 36, "rwy": 2000, "range": 1750}, {"id": 248, "name": "Il-18A", "mfr": "Ilyushin", "speed": 564.48, "fuel": 8.28, "co2": 0.11, "cost": 771564, "cap": 75, "rwy": 2000, "range": 2560}, {"id": 249, "name": "Il-18B", "mfr": "Ilyushin", "speed": 576.24, "fuel": 9.6, "co2": 0.12, "cost": 756132, "cap": 84, "rwy": 2000, "range": 2560}, {"id": 250, "name": "Il-18V", "mfr": "Ilyushin", "speed": 589.44, "fuel": 9.4, "co2": 0.12, "cost": 1024410, "cap": 90, "rwy": 2000, "range": 3100}, {"id": 251, "name": "Il-18D", "mfr": "Ilyushin", "speed": 579.6, "fuel": 10.78, "co2": 0.14, "cost": 1439984, "cap": 100, "rwy": 2000, "range": 6500}, {"id": 252, "name": "Il-18I", "mfr": "Ilyushin", "speed": 579.6, "fuel": 10.78, "co2": 0.14, "cost": 1266516, "cap": 122, "rwy": 2000, "range": 3100}, {"id": 253, "name": "Il-62", "mfr": "Ilyushin", "speed": 892.5, "fuel": 18.02, "co2": 0.21, "cost": 6302498, "cap": 186, "rwy": 2000, "range": 7550}, {"id": 254, "name": "Il-62M", "mfr": "Ilyushin", "speed": 932.4, "fuel": 16.32, "co2": 0.2, "cost": 7065274, "cap": 168, "rwy": 2000, "range": 8850}, {"id": 255, "name": "Il-62MK", "mfr": "Ilyushin", "speed": 943.5, "fuel": 18.36, "co2": 0.22, "cost": 8204625, "cap": 195, "rwy": 2000, "range": 10000}, {"id": 256, "name": "Il-96-300", "mfr": "Ilyushin", "speed": 833.0, "fuel": 23.52, "co2": 0.19, "cost": 31671000, "cap": 300, "rwy": 2000, "range": 11500}, {"id": 257, "name": "Il-96M", "mfr": "Ilyushin", "speed": 841.5, "fuel": 24.96, "co2": 0.19, "cost": 46495680, "cap": 370, "rwy": 2000, "range": 12800}, {"id": 258, "name": "Il-96-400", "mfr": "Ilyushin", "speed": 809.1, "fuel": 27.72, "co2": 0.18, "cost": 40441348, "cap": 436, "rwy": 2000, "range": 10000}, {"id": 259, "name": "Il-114", "mfr": "Ilyushin", "speed": 490.0, "fuel": 13.95, "co2": 0.19, "cost": 255147, "cap": 64, "rwy": 2000, "range": 1000}, {"id": 260, "name": "Il-114-300", "mfr": "Ilyushin", "speed": 485.0, "fuel": 7.68, "co2": 0.1, "cost": 435344, "cap": 52, "rwy": 2000, "range": 2100}, {"id": 266, "name": "Cessna 208B", "mfr": "Cessna", "speed": 327.24, "fuel": 10.7, "co2": 0.12, "cost": 238000, "cap": 14, "rwy": 2990, "range": 2000}, {"id": 267, "name": "Tu-104", "mfr": "Tupolev", "speed": 816.0, "fuel": 16.8, "co2": 0.2, "cost": 241193, "cap": 50, "rwy": 2000, "range": 2750}, {"id": 268, "name": "F27-100", "mfr": "Fokker", "speed": 494.4, "fuel": 20.33, "co2": 0.24, "cost": 748000, "cap": 44, "rwy": 2000, "range": 1315}, {"id": 269, "name": "F27-200", "mfr": "Fokker", "speed": 451.2, "fuel": 16.0, "co2": 0.2, "cost": 135138, "cap": 40, "rwy": 2000, "range": 1926}, {"id": 270, "name": "F27-400", "mfr": "Fokker", "speed": 412.23, "fuel": 17.1, "co2": 0.24, "cost": 680000, "cap": 40, "rwy": 2000, "range": 1468}, {"id": 271, "name": "F27-500", "mfr": "Fokker", "speed": 574.98, "fuel": 18.53, "co2": 0.21, "cost": 336145, "cap": 52, "rwy": 2000, "range": 1826}, {"id": 272, "name": "F27-600", "mfr": "Fokker", "speed": 391.53, "fuel": 14.72, "co2": 0.2, "cost": 127943, "cap": 44, "rwy": 2000, "range": 1890}, {"id": 273, "name": "F28-1000", "mfr": "Fokker", "speed": 908.43, "fuel": 10.2, "co2": 0.12, "cost": 660013, "cap": 65, "rwy": 2000, "range": 2000}, {"id": 274, "name": "F28-2000", "mfr": "Fokker", "speed": 908.43, "fuel": 10.2, "co2": 0.12, "cost": 1100175, "cap": 79, "rwy": 2000, "range": 2743}, {"id": 275, "name": "F28-3000", "mfr": "Fokker", "speed": 902.01, "fuel": 9.18, "co2": 0.11, "cost": 711521, "cap": 65, "rwy": 2000, "range": 1900}, {"id": 276, "name": "F28-4000", "mfr": "Fokker", "speed": 944.16, "fuel": 10.4, "co2": 0.12, "cost": 814144, "cap": 85, "rwy": 2000, "range": 1900}, {"id": 277, "name": "F28-6000", "mfr": "Fokker", "speed": 767.13, "fuel": 9.1, "co2": 0.12, "cost": 707020, "cap": 85, "rwy": 2000, "range": 1650}, {"id": 281, "name": "Tu-104B", "mfr": "Tupolev", "speed": 795.4, "fuel": 15.84, "co2": 0.2, "cost": 742545, "cap": 100, "rwy": 2000, "range": 2650}, {"id": 282, "name": "Tu-104D", "mfr": "Tupolev", "speed": 765.0, "fuel": 14.7, "co2": 0.18, "cost": 698913, "cap": 85, "rwy": 2000, "range": 2750}, {"id": 283, "name": "Tu-104A", "mfr": "Tupolev", "speed": 765.0, "fuel": 13.65, "co2": 0.16, "cost": 627900, "cap": 70, "rwy": 2000, "range": 2750}, {"id": 284, "name": "Tu-110", "mfr": "Tupolev", "speed": 898.9, "fuel": 17.44, "co2": 0.2, "cost": 1049234, "cap": 100, "rwy": 2000, "range": 3450}, {"id": 285, "name": "Tu-124", "mfr": "Tupolev", "speed": 972.0, "fuel": 11.44, "co2": 0.14, "cost": 562598, "cap": 56, "rwy": 2000, "range": 2100}, {"id": 287, "name": "Caravelle III", "mfr": "Sud Aviation", "speed": 885.5, "fuel": 11.88, "co2": 0.14, "cost": 581947, "cap": 80, "rwy": 7700, "range": 1700}, {"id": 288, "name": "Caravelle IV-N", "mfr": "Sud Aviation", "speed": 760.5, "fuel": 10.34, "co2": 0.14, "cost": 844429, "cap": 80, "rwy": 7800, "range": 2350}, {"id": 289, "name": "Caravelle IV-R", "mfr": "Sud Aviation", "speed": 828.1, "fuel": 10.67, "co2": 0.14, "cost": 826463, "cap": 80, "rwy": 7800, "range": 2300}, {"id": 290, "name": "Caravelle 10R", "mfr": "Sud Aviation", "speed": 896.0, "fuel": 10.4, "co2": 0.12, "cost": 1322298, "cap": 80, "rwy": 7500, "range": 3455}, {"id": 291, "name": "Caravelle 11R", "mfr": "Sud Aviation", "speed": 896.0, "fuel": 10.4, "co2": 0.12, "cost": 1089317, "cap": 99, "rwy": 7550, "range": 2300}, {"id": 292, "name": "Caravelle 10B", "mfr": "Sud Aviation", "speed": 924.0, "fuel": 11.44, "co2": 0.14, "cost": 1220219, "cap": 105, "rwy": 7500, "range": 2650}, {"id": 293, "name": "Caravelle 12", "mfr": "Sud Aviation", "speed": 924.0, "fuel": 13.65, "co2": 0.16, "cost": 1740539, "cap": 140, "rwy": 7600, "range": 3465}, {"id": 294, "name": "N262", "mfr": "Aerospatiale", "speed": 345.6, "fuel": 16.49, "co2": 0.21, "cost": 493000, "cap": 29, "rwy": 2000, "range": 1100}, {"id": 295, "name": "SN-601 Corvette", "mfr": "Aerospatiale", "speed": 684.0, "fuel": 7.6, "co2": 0.1, "cost": 149020, "cap": 14, "rwy": 2000, "range": 2555}, {"id": 298, "name": "Tu-204-300", "mfr": "Tupolev", "speed": 833.0, "fuel": 12.74, "co2": 0.16, "cost": 5991344, "cap": 164, "rwy": 2000, "range": 5800}, {"id": 299, "name": "B737 MAX 9", "mfr": "Boeing", "speed": 880.95, "fuel": 7.21, "co2": 0.09, "cost": 18849600, "cap": 200, "rwy": 7550, "range": 7000}, {"id": 300, "name": "A320-NEO", "mfr": "Airbus", "speed": 892.5, "fuel": 7.07, "co2": 0.09, "cost": 14770196, "cap": 164, "rwy": 6500, "range": 7000}, {"id": 302, "name": "C S100", "mfr": "Bombardier", "speed": 904.7, "fuel": 13.2, "co2": 0.15, "cost": 2697150, "cap": 110, "rwy": 4449, "range": 5463}, {"id": 303, "name": "C S300", "mfr": "Bombardier", "speed": 904.7, "fuel": 15.12, "co2": 0.18, "cost": 4984356, "cap": 135, "rwy": 4800, "range": 5463}, {"id": 304, "name": "B777-8X", "mfr": "Boeing", "speed": 950.6, "fuel": 19.6, "co2": 0.25, "cost": 77983382, "cap": 350, "rwy": 9000, "range": 16100}, {"id": 305, "name": "B777-9X", "mfr": "Boeing", "speed": 931.2, "fuel": 21.56, "co2": 0.28, "cost": 91150989, "cap": 406, "rwy": 9000, "range": 14500}, {"id": 306, "name": "A321-NEO", "mfr": "Airbus", "speed": 892.5, "fuel": 10.1, "co2": 0.12, "cost": 22760999, "cap": 189, "rwy": 6500, "range": 7250}, {"id": 307, "name": "A330-800neo", "mfr": "Airbus", "speed": 800.8, "fuel": 12.0, "co2": 0.15, "cost": 85325684, "cap": 406, "rwy": 9500, "range": 13900}, {"id": 308, "name": "A330-900neo", "mfr": "Airbus", "speed": 800.8, "fuel": 13.0, "co2": 0.16, "cost": 109315468, "cap": 440, "rwy": 9950, "range": 12130}, {"id": 309, "name": "E175-E2", "mfr": "Embraer", "speed": 965.7, "fuel": 11.33, "co2": 0.14, "cost": 3197562, "cap": 80, "rwy": 4265, "range": 3820}, {"id": 310, "name": "E190-E2", "mfr": "Embraer", "speed": 930.9, "fuel": 11.77, "co2": 0.14, "cost": 3387562, "cap": 97, "rwy": 4314, "range": 3820}, {"id": 311, "name": "E195-E2", "mfr": "Embraer", "speed": 930.9, "fuel": 13.91, "co2": 0.16, "cost": 4216798, "cap": 120, "rwy": 4593, "range": 3820}, {"id": 312, "name": "B737 MAX 8", "mfr": "Boeing", "speed": 880.95, "fuel": 7.21, "co2": 0.09, "cost": 18011300, "cap": 180, "rwy": 7500, "range": 6500}, {"id": 313, "name": "B737 MAX 7", "mfr": "Boeing", "speed": 880.95, "fuel": 7.21, "co2": 0.09, "cost": 17346513, "cap": 160, "rwy": 7300, "range": 6850}, {"id": 314, "name": "B737 MAX 10", "mfr": "Boeing", "speed": 880.95, "fuel": 7.21, "co2": 0.1, "cost": 19649600, "cap": 225, "rwy": 7600, "range": 7000}, {"id": 315, "name": "A321-XLR", "mfr": "Airbus", "speed": 919.8, "fuel": 14.14, "co2": 0.16, "cost": 29990999, "cap": 220, "rwy": 7500, "range": 8900}, {"id": 316, "name": "Praetor 500", "mfr": "Embraer", "speed": 836.55, "fuel": 7.6, "co2": 0.11, "cost": 198115, "cap": 7, "rwy": 2000, "range": 6186}, {"id": 317, "name": "Praetor 600", "mfr": "Embraer", "speed": 794.3, "fuel": 8.0, "co2": 0.12, "cost": 218115, "cap": 8, "rwy": 2000, "range": 7441}, {"id": 321, "name": "A319NEO", "mfr": "Airbus", "speed": 949.05, "fuel": 11.0, "co2": 0.08, "cost": 6845472, "cap": 160, "rwy": 6000, "range": 6950}, {"id": 322, "name": "A220-100", "mfr": "Airbus", "speed": 966.81, "fuel": 10.6, "co2": 0.09, "cost": 3234528, "cap": 135, "rwy": 4790, "range": 5750}, {"id": 323, "name": "A220-300", "mfr": "Airbus", "speed": 966.81, "fuel": 12.72, "co2": 0.1, "cost": 5619831, "cap": 160, "rwy": 4900, "range": 6110}, {"id": 324, "name": "King Air 350i", "mfr": "Beechcraft", "speed": 626.4, "fuel": 16.16, "co2": 0.15, "cost": 187000, "cap": 11, "rwy": 3300, "range": 3340}, {"id": 325, "name": "C919", "mfr": "COMAC", "speed": 979.7, "fuel": 11.44, "co2": 0.12, "cost": 6517748, "cap": 168, "rwy": 5200, "range": 5555}, {"id": 326, "name": "Dassault Mercure", "mfr": "Dassault Aviation", "speed": 832.5, "fuel": 25.22, "co2": 0.25, "cost": 8434010, "cap": 150, "rwy": 2000, "range": 1700}, {"id": 327, "name": "Falcon 2000", "mfr": "Dassault Aviation", "speed": 1039.5, "fuel": 18.62, "co2": 0.2, "cost": 1393600, "cap": 19, "rwy": 5436, "range": 5790}, {"id": 328, "name": "Falcon 2000LX", "mfr": "Dassault Aviation", "speed": 1092.0, "fuel": 23.1, "co2": 0.22, "cost": 1104727, "cap": 19, "rwy": 5436, "range": 7400}, {"id": 329, "name": "4-0-4", "mfr": "Martin", "speed": 466.86, "fuel": 14.88, "co2": 0.15, "cost": 680000, "cap": 40, "rwy": 1980, "range": 1800}, {"id": 330, "name": "2-0-2", "mfr": "Martin", "speed": 510.0, "fuel": 19.57, "co2": 0.16, "cost": 680000, "cap": 40, "rwy": 1565, "range": 2900}, {"id": 331, "name": "Spacejet M90", "mfr": "Mitsubishi", "speed": 1123.32, "fuel": 12.36, "co2": 0.12, "cost": 3387562, "cap": 92, "rwy": 5710, "range": 3770}, {"id": 332, "name": "Spacejet M100", "mfr": "Mitsubishi", "speed": 1123.32, "fuel": 13.39, "co2": 0.14, "cost": 5071399, "cap": 88, "rwy": 5770, "range": 3540}, {"id": 333, "name": "MC-21-200", "mfr": "Irkut", "speed": 1095.57, "fuel": 14.42, "co2": 0.13, "cost": 4522716, "cap": 162, "rwy": 6400, "range": 5000}, {"id": 334, "name": "MC-21-300", "mfr": "Irkut", "speed": 1095.57, "fuel": 17.51, "co2": 0.14, "cost": 4552276, "cap": 198, "rwy": 6600, "range": 5000}, {"id": 335, "name": "B747SP", "mfr": "Boeing", "speed": 990.0, "fuel": 21.78, "co2": 0.26, "cost": 40824000, "cap": 350, "rwy": 7545, "range": 10800}, {"id": 336, "name": "B727-100", "mfr": "Boeing", "speed": 1009.34, "fuel": 13.0, "co2": 0.17, "cost": 1364217, "cap": 131, "rwy": 8300, "range": 3056}, {"id": 337, "name": "F100", "mfr": "Fokker", "speed": 694.6, "fuel": 20.68, "co2": 0.16, "cost": 861279, "cap": 122, "rwy": 6000, "range": 4300}, {"id": 338, "name": "BAe 146-300", "mfr": "British Aerospace", "speed": 702.0, "fuel": 17.67, "co2": 0.24, "cost": 527912, "cap": 112, "rwy": 3921, "range": 2400}, {"id": 339, "name": "CV-880", "mfr": "Convair", "speed": 1028.56, "fuel": 22.66, "co2": 0.22, "cost": 1096733, "cap": 110, "rwy": 8050, "range": 4636}, {"id": 340, "name": "CV-990A", "mfr": "Convair", "speed": 999.1, "fuel": 23.04, "co2": 0.25, "cost": 6211896, "cap": 149, "rwy": 5350, "range": 5785}, {"id": 341, "name": "Global 7500", "mfr": "Bombardier", "speed": 897.7, "fuel": 8.37, "co2": 0.06, "cost": 630386, "cap": 19, "rwy": 5800, "range": 14260}, {"id": 342, "name": "Global 8000", "mfr": "Bombardier", "speed": 897.7, "fuel": 7.44, "co2": 0.06, "cost": 651042, "cap": 17, "rwy": 5820, "range": 14631}, {"id": 343, "name": "B377 Stratocruiser", "mfr": "Boeing", "speed": 573.8, "fuel": 29.0, "co2": 0.3, "cost": 788066, "cap": 117, "rwy": 8600, "range": 6760}, {"id": 344, "name": "MC-21-400", "mfr": "Irkut", "speed": 1095.57, "fuel": 19.57, "co2": 0.16, "cost": 5204503, "cap": 230, "rwy": 6800, "range": 5500}, {"id": 345, "name": "Superjet 100-60", "mfr": "Sukhoi", "speed": 1016.61, "fuel": 17.12, "co2": 0.11, "cost": 1642969, "cap": 68, "rwy": 4900, "range": 3204}, {"id": 346, "name": "Superjet 100-75", "mfr": "Sukhoi", "speed": 1016.61, "fuel": 19.26, "co2": 0.13, "cost": 1593374, "cap": 78, "rwy": 4970, "range": 2900}, {"id": 347, "name": "Superjet 100-95LR", "mfr": "Sukhoi", "speed": 1016.61, "fuel": 20.33, "co2": 0.15, "cost": 4114953, "cap": 98, "rwy": 6730, "range": 4578}, {"id": 348, "name": "328-100", "mfr": "Dornier", "speed": 638.6, "fuel": 12.6, "co2": 0.19, "cost": 561000, "cap": 33, "rwy": 4485, "range": 1310}, {"id": 349, "name": "328-310JET", "mfr": "Dornier", "speed": 710.4, "fuel": 12.74, "co2": 0.22, "cost": 561000, "cap": 33, "rwy": 4485, "range": 1980}, {"id": 350, "name": "428JET", "mfr": "Dornier", "speed": 710.4, "fuel": 14.56, "co2": 0.24, "cost": 748000, "cap": 44, "rwy": 4530, "range": 1665}, {"id": 351, "name": "L-1011-500", "mfr": "Lockheed", "speed": 876.12, "fuel": 19.2, "co2": 0.25, "cost": 33120715, "cap": 315, "rwy": 9400, "range": 9900}, {"id": 352, "name": "Viscount", "mfr": "Vickers", "speed": 490.68, "fuel": 25.0, "co2": 0.22, "cost": 927749, "cap": 75, "rwy": 5280, "range": 3040}, {"id": 373, "name": "A350-900ULR", "mfr": "Airbus", "speed": 848.12, "fuel": 13.16, "co2": 0.0975, "cost": 91723576, "cap": 300, "rwy": 8760, "range": 18000}, {"id": 374, "name": "Vickers VC10", "mfr": "Vickers-Armstrongs", "speed": 920.7, "fuel": 13.0, "co2": 0.22, "cost": 4500000, "cap": 151, "rwy": 7500, "range": 9410}, {"id": 375, "name": "Gulf Stream G700", "mfr": "GulfStream Aerospace", "speed": 983.0, "fuel": 9.0, "co2": 0.22, "cost": 650550, "cap": 19, "rwy": 5700, "range": 13900}, {"id": 378, "name": "Hondajet HA-420", "mfr": "Honda", "speed": 782.0, "fuel": 6.0, "co2": 0.1, "cost": 100000, "cap": 6, "rwy": 2000, "range": 2700}, {"id": 379, "name": "Hondajet Echelon", "mfr": "Honda", "speed": 830.0, "fuel": 8.0, "co2": 0.15, "cost": 150000, "cap": 10, "rwy": 3500, "range": 4900}, {"id": 381, "name": "C-130", "mfr": "Lockheed", "speed": 541.0, "fuel": 18.0, "co2": 0.21, "cost": 2105020, "cap": 92, "rwy": 1200, "range": 3800}];
+
+// ---------- state ----------
+let mode = "easy";
+document.getElementById("btnEasy").addEventListener("click", () => setMode("easy"));
+document.getElementById("btnRealism").addEventListener("click", () => setMode("realism"));
+function setMode(m){
+  mode = m;
+  document.getElementById("btnEasy").classList.toggle("active", m==="easy");
+  document.getElementById("btnRealism").classList.toggle("active", m==="realism");
+}
+
+const repSlider = document.getElementById("reputation");
+const repVal = document.getElementById("repVal");
+repSlider.addEventListener("input", () => repVal.textContent = repSlider.value + "%");
+
+const distanceInput = document.getElementById("distance");
+distanceInput.addEventListener("input", () => {
+  document.getElementById("distEcho").textContent = (distanceInput.value ? distanceInput.value : "—") + " km";
+});
+
+// ---------- engine ----------
+const UNIT = { y: 1, j: 2, f: 3 };
+const GROUND_TURNAROUND_H = 1.0;   // approximate ground/turnaround time per leg
+const EASY_SPEED_BONUS = 1.5;      // Easy mode planes cruise 50% faster in AM4
+const CI = 200;                    // fixed operating assumption: Cost Index 200
+const EFFICIENCY_WEIGHT = 0.35;    // how much fuel/CO2 efficiency discounts the frequency score (0-1)
+
+function computeFlightsPerDay(distanceKm, speedKmh){
+  const effSpeed = mode === "easy" ? speedKmh * EASY_SPEED_BONUS : speedKmh;
+  const flightTimeH = distanceKm / effSpeed;
+  const cycleH = flightTimeH + GROUND_TURNAROUND_H;
+  const flights = Math.max(1, Math.floor(24 / cycleH));
+  return { flightTimeH, flights: Math.min(flights, 12) };
+}
+
+// Balanced, proportional seat allocation within capacity C (in weighted units).
+// No single class is maxed out at the expense of the others: when demand exceeds
+// capacity, every class gets seats in proportion to its share of demand.
+function allocateSeats(C, yDem, jDem, fDem){
+  const unitDem = yDem*UNIT.y + jDem*UNIT.j + fDem*UNIT.f;
+  let y, j, f;
+  if (unitDem <= C || unitDem === 0){
+    y = Math.round(yDem); j = Math.round(jDem); f = Math.round(fDem);
+    const used = y*UNIT.y + j*UNIT.j + f*UNIT.f;
+    const leftover = C - used;
+    if (leftover > 0) y += Math.floor(leftover / UNIT.y);
+  } else {
+    const shareY = (yDem*UNIT.y) / unitDem, shareJ = (jDem*UNIT.j) / unitDem, shareF = (fDem*UNIT.f) / unitDem;
+    y = Math.floor((C*shareY) / UNIT.y); j = Math.floor((C*shareJ) / UNIT.j); f = Math.floor((C*shareF) / UNIT.f);
+    let used = y*UNIT.y + j*UNIT.j + f*UNIT.f;
+    let remainder = C - used;
+    while (remainder >= UNIT.y){ y += 1; remainder -= UNIT.y; }
+  }
+  return { y, j, f, unitsUsed: y*UNIT.y + j*UNIT.j + f*UNIT.f };
+}
+
+function fmtNum(n){ return Math.round(n).toLocaleString(); }
+function fmtMoney(n){
+  const neg = n < 0;
+  const v = Math.round(Math.abs(n)).toLocaleString();
+  return (neg ? "-$" : "$") + v;
+}
+
+document.getElementById("calcBtn").addEventListener("click", runPlan);
+
+function runPlan(){
+  const distance = parseFloat(distanceInput.value);
+  const yDem = parseFloat(document.getElementById("demY").value) || 0;
+  const jDem = parseFloat(document.getElementById("demJ").value) || 0;
+  const fDem = parseFloat(document.getElementById("demF").value) || 0;
+  const reputation = parseFloat(repSlider.value);
+
+  if (!distance || distance <= 0){
+    distanceInput.focus();
+    distanceInput.style.borderColor = "var(--red)";
+    setTimeout(()=> distanceInput.style.borderColor = "", 900);
+    return;
+  }
+  if (yDem+jDem+fDem <= 0){
+    alert("Enter at least some daily demand for Y, J or F.");
+    return;
+  }
+
+  const repFactor = mode === "realism"
+    ? Math.min(1, Math.max(0.15, (reputation/100) * 0.92))
+    : Math.min(1, Math.max(0.2, (reputation/100)));
+
+  const effY = yDem * repFactor;
+  const effJ = jDem * repFactor;
+  const effF = fDem * repFactor;
+  const totalUnitDemand = effY*UNIT.y + effJ*UNIT.j + effF*UNIT.f;
+
+  const candidates = FLEET.filter(a => a.range >= distance);
+  if (candidates.length === 0){
+    alert("No aircraft in this list has enough range for that distance — even with a stopover you'd need to split this route. Try a shorter direct distance.");
+    return;
+  }
+
+  const scored = candidates.map(a => {
+    const { flightTimeH, flights } = computeFlightsPerDay(distance, a.speed);
+    const dailyCapacityUnits = a.cap * flights;
+    const coverage = dailyCapacityUnits / totalUnitDemand;
+
+    // Seat configuration is sized to the route's RAW (undiscounted) demand — a player
+    // builds a plane's seat map to match the market's real size, not their current
+    // reputation. Reputation instead determines how many of those seats actually get
+    // filled with passengers (the boarded/"loaded" count used for CO2).
+    const rawPerFlightY = yDem / flights;
+    const rawPerFlightJ = jDem / flights;
+    const rawPerFlightF = fDem / flights;
+    const seats = allocateSeats(a.cap, rawPerFlightY, rawPerFlightJ, rawPerFlightF);
+    const totalConfiguredSeats = seats.y + seats.j + seats.f;
+
+    const perFlightY = effY / flights;
+    const perFlightJ = effJ / flights;
+    const perFlightF = effF / flights;
+    // Reputation caps the achievable load factor directly, not just the size of the
+    // demand pool — otherwise on routes where demand vastly exceeds capacity, boarding
+    // stays "sold out" regardless of reputation, which isn't how AM4 actually behaves.
+    const soldY = Math.min(seats.y, rawPerFlightY, Math.floor(seats.y * repFactor));
+    const soldJ = Math.min(seats.j, rawPerFlightJ, Math.floor(seats.j * repFactor));
+    const soldF = Math.min(seats.f, rawPerFlightF, Math.floor(seats.f * repFactor));
+
+    // Verified AM4 fuel burn formula (lbs), stock aircraft stats, CI=200.
+    const fuelBurnedLbsPerFlight = distance * a.fuel * (CI/500 + 0.6);
+
+    // Verified AM4 CO2 emission formula (quotas), stock aircraft stats, CI=200.
+    const loadedWeighted = soldY + soldJ*2 + soldF*3;
+    const co2QuotasPerFlight = distance * a.co2 * (loadedWeighted + totalConfiguredSeats) * (CI/2000 + 0.9);
+
+    // Per-seat efficiency: intrinsic aircraft property, used to rank suitability.
+    const fuelPerSeatKm = a.fuel / a.cap;
+    const co2PerSeatKm = a.co2;
+
+    return {
+      a, flightTimeH, flights, dailyCapacityUnits, coverage, seats,
+      soldY, soldJ, soldF, perFlightY, perFlightJ, perFlightF,
+      rawPerFlightY, rawPerFlightJ, rawPerFlightF,
+      fuelBurnedLbsPerFlight, co2QuotasPerFlight, fuelPerSeatKm, co2PerSeatKm
+    };
+  });
+
+  // Normalize fuel/CO2 efficiency across this route's candidates (0 = most efficient
+  // in the pool, 1 = least efficient), then use it to discount the frequency score.
+  // No ticketing or revenue involved — purely stock-spec based.
+  const fuelVals = scored.map(s => s.fuelPerSeatKm);
+  const co2Vals = scored.map(s => s.co2PerSeatKm);
+  const minFuel = Math.min(...fuelVals), maxFuel = Math.max(...fuelVals);
+  const minCo2 = Math.min(...co2Vals), maxCo2 = Math.max(...co2Vals);
+  scored.forEach(s => {
+    const normFuel = (s.fuelPerSeatKm - minFuel) / ((maxFuel - minFuel) || 1);
+    const normCo2 = (s.co2PerSeatKm - minCo2) / ((maxCo2 - minCo2) || 1);
+    s.efficiencyPenalty = (normFuel + normCo2) / 2;
+    s.fitScore = s.flights * (1 - EFFICIENCY_WEIGHT * s.efficiencyPenalty);
+  });
+
+  // Rank: aircraft that can cover the route's full daily demand solo always outrank
+  // ones that can't. Within each group, best fitScore (frequency, efficiency-adjusted) wins.
+  scored.sort((x, y) => {
+    const xOk = x.coverage >= 1 ? 1 : 0;
+    const yOk = y.coverage >= 1 ? 1 : 0;
+    if (xOk !== yOk) return yOk - xOk;
+    return y.fitScore - x.fitScore;
+  });
+
+  const top3 = scored.slice(0, 3);
+  renderResults({ top3, totalUnitDemand, distance, reputation });
+}
+
+function buildCard(rank, s, ctx){
+  const a = s.a;
+  const rankClass = "r" + rank;
+  const totalSeats = s.seats.y + s.seats.j + s.seats.f;
+  const maxUnit = a.cap;
+
+  const pctY = (100 * (s.seats.y*UNIT.y) / maxUnit).toFixed(1);
+  const pctJ = (100 * (s.seats.j*UNIT.j) / maxUnit).toFixed(1);
+  const pctF = (100 * (s.seats.f*UNIT.f) / maxUnit).toFixed(1);
+
+  const totalUnitDemandPF = s.rawPerFlightY*UNIT.y + s.rawPerFlightJ*UNIT.j + s.rawPerFlightF*UNIT.f;
+  let seatNoteHtml;
+  if (totalUnitDemandPF > a.cap + 0.5){
+    seatNoteHtml = "Demand per flight exceeds this aircraft's capacity, so seats are split <b>proportionally</b> by each class's share of demand — no class is maxed out at the expense of the others. Configuration: <b>" + s.seats.y + "Y / " + s.seats.j + "J / " + s.seats.f + "F</b> (" + totalSeats + " seats, " + a.cap + " units used).";
+  } else {
+    seatNoteHtml = "This aircraft comfortably covers demand for one flight, with spare capacity added to Economy as buffer. Configuration: <b>" + s.seats.y + "Y / " + s.seats.j + "J / " + s.seats.f + "F</b> (" + totalSeats + " seats).";
+  }
+
+  const fleetSize = Math.max(1, Math.ceil(ctx.totalUnitDemand / s.dailyCapacityUnits));
+  const fleetTxt = fleetSize === 1
+    ? "<b>1 aircraft</b> at " + s.flights + " flights/day fully covers this route's daily demand at ~" + Math.round(ctx.reputation) + "% reputation."
+    : "<b>" + fleetSize + " " + a.name + "s</b> needed (each flying " + s.flights + "x/day) to cover total daily demand at ~" + Math.round(ctx.reputation) + "% reputation.";
+
+  let capNoteHtml = "";
+  if (s.coverage < 1){
+    capNoteHtml = "<div class='note warn'><b>Note:</b> even at max frequency, a single " + a.name + " can't fully absorb this route's demand — that's why a fleet of " + fleetSize + " is suggested rather than one plane.</div>";
+  }
+
+  let rwyNoteHtml = "";
+  if (mode === "realism"){
+    rwyNoteHtml = "<div class='note'><b>Realism check:</b> both airports on this route need runway &ge; <b>" + fmtNum(a.rwy) + " ft</b>. Verify this against your actual airports before buying.</div>";
+  }
+
+  const effPct = Math.round((1 - s.efficiencyPenalty) * 100);
+
+  return (
+    "<div class='panel rank-card " + rankClass + "'>" +
+      "<div class='rank-badge " + rankClass + "'>#" + rank + "</div>" +
+      "<div class='result-hero'>" +
+        "<div class='lead'>Best fit for this route</div>" +
+        "<h2>" + a.name + "</h2>" +
+        "<div class='mfr'>" + a.mfr + " &middot; " + fmtMoney(a.cost) + " &middot; cap " + a.cap + "</div>" +
+      "</div>" +
+      "<div class='spec-strip'>" +
+        "<div class='spec'><div class='k'>Flight time</div><div class='v'>" + s.flightTimeH.toFixed(1) + "h</div></div>" +
+        "<div class='spec'><div class='k'>Flights/day</div><div class='v'>" + s.flights + "x</div></div>" +
+        "<div class='spec'><div class='k'>Range</div><div class='v'>" + fmtNum(a.range) + "km</div></div>" +
+        "<div class='spec'><div class='k'>Min runway</div><div class='v'>" + fmtNum(a.rwy) + "ft</div></div>" +
+      "</div>" +
+      "<div class='eff-strip'>" +
+        "<div class='eff'><div class='k'>Fuel burn</div><div class='v'>" + fmtNum(s.fuelBurnedLbsPerFlight) + " lbs</div></div>" +
+        "<div class='eff'><div class='k'>Efficiency</div><div class='v'>" + effPct + "%</div></div>" +
+      "</div>" +
+      rwyNoteHtml +
+      "<div class='seat-plan'>" +
+        "<div class='title'>Balanced seating plan &middot; per flight</div>" +
+        "<div class='gauge-row'>" +
+          "<div class='gauge-label'><span class='cls y'>Y &middot; Economy</span><span class='nums'><b>" + s.seats.y + "</b> seats &middot; " + fmtNum(s.soldY) + " boarded</span></div>" +
+          "<div class='gauge-track'><div class='gauge-fill y' style='width:" + pctY + "%'></div></div>" +
+        "</div>" +
+        "<div class='gauge-row'>" +
+          "<div class='gauge-label'><span class='cls j'>J &middot; Business</span><span class='nums'><b>" + s.seats.j + "</b> seats &middot; " + fmtNum(s.soldJ) + " boarded</span></div>" +
+          "<div class='gauge-track'><div class='gauge-fill j' style='width:" + pctJ + "%'></div></div>" +
+        "</div>" +
+        "<div class='gauge-row'>" +
+          "<div class='gauge-label'><span class='cls f'>F &middot; First</span><span class='nums'><b>" + s.seats.f + "</b> seats &middot; " + fmtNum(s.soldF) + " boarded</span></div>" +
+          "<div class='gauge-track'><div class='gauge-fill f' style='width:" + pctF + "%'></div></div>" +
+        "</div>" +
+      "</div>" +
+      "<div class='note'>" + seatNoteHtml + "</div>" +
+      "<div class='fleet-note'><div class='big'>" + fleetSize + "</div><div class='txt'>" + fleetTxt + "</div></div>" +
+      capNoteHtml +
+    "</div>"
+  );
+}
+
+function renderResults(ctx){
+  const container = document.getElementById("resultsList");
+  container.innerHTML = ctx.top3.map((s, i) => buildCard(i+1, s, ctx)).join("");
+  document.getElementById("results").style.display = "block";
+  document.getElementById("results").scrollIntoView({behavior:"smooth", block:"start"});
+}
+</script>
+</body>
+</html>
